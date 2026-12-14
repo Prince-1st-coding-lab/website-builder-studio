@@ -13,6 +13,12 @@ export function AssistantWidget() {
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    const openAssistant = () => setOpen(true);
+    window.addEventListener("ipac:open-assistant", openAssistant);
+    return () => window.removeEventListener("ipac:open-assistant", openAssistant);
+  }, []);
+
+  useEffect(() => {
     box.current?.scrollTo({ top: box.current.scrollHeight, behavior: "smooth" });
   }, [msgs]);
 
