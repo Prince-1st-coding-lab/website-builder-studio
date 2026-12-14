@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, Flame, Sparkles } from "lucide-react";
 import type { ProductEntry } from "@/lib/catalog";
@@ -9,20 +9,47 @@ type Props = { products: ProductEntry[] };
 
 export function TrendingProductsSlider({ products }: Props) {
   const trackRef = useRef<HTMLDivElement>(null);
+  const isPausedRef = useRef(false);
 
   const scroll = (direction: "left" | "right") => {
     const track = trackRef.current;
     if (!track) return;
+
+    const atEnd = track.scrollLeft + track.clientWidth >= track.scrollWidth - 8;
+    if (direction === "right" && atEnd) {
+      track.scrollTo({ left: 0, behavior: "smooth" });
+      return;
+    }
+
     track.scrollBy({
       left: direction === "right" ? track.clientWidth * 0.82 : -track.clientWidth * 0.82,
       behavior: "smooth",
     });
   };
 
+  useEffect(() => {
+    if (products.length < 2) return;
+
+    const interval = window.setInterval(() => {
+      if (!isPausedRef.current && document.visibilityState === "visible") {
+        scroll("right");
+      }
+    }, 4000);
+
+    return () => window.clearInterval(interval);
+  }, [products.length]);
+
   if (!products.length) return null;
 
   return (
-    <section className="relative overflow-hidden bg-[linear-gradient(115deg,hsl(var(--secondary))_0%,hsl(var(--background))_55%,hsl(var(--secondary))_100%)] py-14 md:py-18" aria-labelledby="trending-products-title">
+    <section
+      className="relative overflow-hidden bg-[linear-gradient(115deg,hsl(var(--secondary))_0%,hsl(var(--background))_55%,hsl(var(--secondary))_100%)] py-14 md:py-18"
+      aria-labelledby="trending-products-title"
+      onMouseEnter={() => { isPausedRef.current = true; }}
+      onMouseLeave={() => { isPausedRef.current = false; }}
+      onFocusCapture={() => { isPausedRef.current = true; }}
+      onBlurCapture={() => { isPausedRef.current = false; }}
+    >
       <div className="pointer-events-none absolute -right-24 -top-28 size-80 rounded-full bg-primary/10 blur-3xl" />
       <div className="relative mx-auto max-w-6xl px-5">
         <div className="mb-8 flex items-end justify-between gap-4">
@@ -47,7 +74,13 @@ export function TrendingProductsSlider({ products }: Props) {
           </div>
         </div>
 
-        <div ref={trackRef} className="flex snap-x snap-mandatory gap-5 overflow-x-auto scroll-smooth px-1 pb-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Trending products carousel">
+        <div
+          ref={trackRef}
+          className="flex snap-x snap-mandatory gap-5 overflow-x-auto scroll-smooth px-1 pb-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          aria-label="Trending products carousel"
+          onTouchStart={() => { isPausedRef.current = true; }}
+          onTouchEnd={() => { isPausedRef.current = false; }}
+        >
           {products.map((product, index) => (
             <article key={product.slug} className="group relative w-[78%] min-w-[78%] snap-start overflow-hidden rounded-2xl border border-primary/15 bg-card shadow-[0_12px_35px_-20px_hsl(var(--foreground)/0.35)] transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-[0_22px_45px_-22px_hsl(var(--primary)/0.45)] sm:w-[46%] sm:min-w-[46%] lg:w-[calc(25%-15px)] lg:min-w-[calc(25%-15px)]">
               <Link to="/products/$slug" params={{ slug: product.slug }} className="block h-full">
