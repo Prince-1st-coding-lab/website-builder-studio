@@ -32,7 +32,8 @@ use the editor.
 ## Catalog
 - Product categories, subcategories and products live in src/lib/catalog.ts and render at /categories/$category and /categories/$category/$sub; why: one static source keeps home links and pages in sync.
 - Products carry slug, indicative RWF price (null = price on request), availability, images[] and specs; services (kind "service") are quoted via WhatsApp, never added to the cart; why: Phase 1 is frontend-only.
-- Product photos are CDN asset pointers in src/assets/products/<key>.jpg.asset.json, resolved by key in src/lib/product-images.ts; why: keeps media out of the repo.
+- Product photos are WebP files in public/images/products/<key>.webp, resolved by key in src/lib/product-images.ts; never use Lovable asset pointers (/__l5e/ URLs); why: the site deploys to Vercel and other hosts where those URLs don't resolve.
+- Vercel: vercel.json sets bun install/build; nitro auto-detects the Vercel preset there (Cloudflare is only the fallback); why: zero-config deploy.
 
 ## Layout & commerce (Phase 1, frontend only)
 - Header, footer, AI assistant and WhatsApp button live in __root.tsx via src/components/site/*; why: one shared shell for every page.

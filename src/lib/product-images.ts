@@ -8,12 +8,5 @@ export const imageKeys = [
 ] as const;
 export type ImageKey = (typeof imageKeys)[number];
 
-const pointers = import.meta.glob<{ url: string }>("../assets/products/*.asset.json", { eager: true, import: "default" });
-
-const urls: Partial<Record<string, string>> = {};
-for (const [path, ptr] of Object.entries(pointers)) {
-  const key = path.split("/").pop()?.replace(".jpg.asset.json", "");
-  if (key) urls[key] = ptr.url;
-}
-
-export const productImage = (key: ImageKey | "hero"): string | undefined => urls[key];
+// Photos are plain files in public/images/products so they load on any host (Vercel, custom domains, Lovable).
+export const productImage = (key: ImageKey | "hero"): string => `/images/products/${key}.webp`;
