@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Menu, Phone, ShoppingCart } from "lucide-react";
+import { Menu, Phone, ShoppingCart, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useCart } from "@/lib/cart";
@@ -56,6 +56,15 @@ export function SiteHeader() {
           ))}
         </nav>
         <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new Event("ipac:open-assistant"))}
+            className="hidden items-center gap-2 rounded-full border border-primary/25 bg-primary/10 px-3.5 py-2 text-sm font-bold text-primary shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/50 hover:bg-primary hover:text-primary-foreground lg:inline-flex"
+            aria-label="Ask IPAC AI Assistant"
+          >
+            <Sparkles className="size-4" />
+            <span>Ask IPAC AI</span>
+          </button>
           <CartButton />
           <Link to="/" hash="contact" className="ml-2 hidden whitespace-nowrap rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 lg:inline-flex">Contact us</Link>
           <Sheet open={open} onOpenChange={setOpen}>
