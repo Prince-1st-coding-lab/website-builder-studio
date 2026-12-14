@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, BadgeCheck, Building2, Headset, MessageCircle, Phone, ShieldCheck, Truck } from "lucide-react";
 import { ProductCard } from "@/components/site/ProductCard";
+import { TrendingProductsSlider } from "@/components/site/TrendingProductsSlider";
 import { ProductImage } from "@/components/site/ProductImage";
 import { allProducts, catalog, findCategory, productImage } from "@/lib/catalog";
 import { PHONE_DISPLAY, PHONE_TEL, whatsappUrl } from "@/lib/contact";
@@ -63,6 +64,8 @@ function Index() {
           </div>
         </div>
       </section>
+
+      <TrendingProductsSlider products={featured} />
 
       <section className="border-b bg-background">
         <div className="mx-auto grid max-w-6xl grid-cols-2 gap-4 px-5 py-6 text-sm font-medium text-foreground/80 md:grid-cols-4">
