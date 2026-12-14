@@ -10,33 +10,53 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as CategoriesCategoryIndexRouteImport } from './routes/categories.$category.index'
+import { Route as CategoriesCategorySubRouteImport } from './routes/categories.$category.$sub'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CategoriesCategoryIndexRoute = CategoriesCategoryIndexRouteImport.update({
+  id: '/categories/$category/',
+  path: '/categories/$category/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CategoriesCategorySubRoute = CategoriesCategorySubRouteImport.update({
+  id: '/categories/$category/$sub',
+  path: '/categories/$category/$sub',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/categories/$category/$sub': typeof CategoriesCategorySubRoute
+  '/categories/$category/': typeof CategoriesCategoryIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/categories/$category/$sub': typeof CategoriesCategorySubRoute
+  '/categories/$category': typeof CategoriesCategoryIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/categories/$category/$sub': typeof CategoriesCategorySubRoute
+  '/categories/$category/': typeof CategoriesCategoryIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/categories/$category/$sub' | '/categories/$category/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/categories/$category/$sub' | '/categories/$category'
+  id: '__root__' | '/' | '/categories/$category/$sub' | '/categories/$category/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  CategoriesCategorySubRoute: typeof CategoriesCategorySubRoute
+  CategoriesCategoryIndexRoute: typeof CategoriesCategoryIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +68,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/categories/$category/': {
+      id: '/categories/$category/'
+      path: '/categories/$category'
+      fullPath: '/categories/$category/'
+      preLoaderRoute: typeof CategoriesCategoryIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/categories/$category/$sub': {
+      id: '/categories/$category/$sub'
+      path: '/categories/$category/$sub'
+      fullPath: '/categories/$category/$sub'
+      preLoaderRoute: typeof CategoriesCategorySubRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  CategoriesCategorySubRoute: CategoriesCategorySubRoute,
+  CategoriesCategoryIndexRoute: CategoriesCategoryIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

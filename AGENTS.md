@@ -28,3 +28,6 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Catalog
+- Product categories, subcategories and products live in src/lib/catalog.ts and render at /categories/$category and /categories/$category/$sub; why: one static source keeps home links and pages in sync.
