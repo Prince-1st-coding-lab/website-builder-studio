@@ -31,3 +31,10 @@ use the editor.
 
 ## Catalog
 - Product categories, subcategories and products live in src/lib/catalog.ts and render at /categories/$category and /categories/$category/$sub; why: one static source keeps home links and pages in sync.
+- Products carry slug, indicative RWF price (null = price on request), availability, images[] and specs; services (kind "service") are quoted via WhatsApp, never added to the cart; why: Phase 1 is frontend-only.
+- Product photos are CDN asset pointers in src/assets/products/<key>.jpg.asset.json, resolved by key in src/lib/product-images.ts; why: keeps media out of the repo.
+
+## Layout & commerce (Phase 1, frontend only)
+- Header, footer, AI assistant and WhatsApp button live in __root.tsx via src/components/site/*; why: one shared shell for every page.
+- Cart is client-side (src/lib/cart.tsx, localStorage, pure rules in cart-logic.ts with tests); checkout validates with src/lib/checkout.ts and hands the order off to WhatsApp, saving nothing; why: no backend until Phase 2.
+- Colours are semantic tokens in src/styles.css (navy, primary blue, whatsapp, success, warning); use them, never raw colours; why: keep the IPAC identity consistent.

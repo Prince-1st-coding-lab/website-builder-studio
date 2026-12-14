@@ -1,19 +1,20 @@
-import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { ChevronRight } from "lucide-react";
+import { Fragment } from "react";
 
-export function CatalogShell({ crumbs, children }: { crumbs: ReactNode; children: ReactNode }) {
+/** Page container with breadcrumbs for catalogue pages. Header and footer come from the root layout. */
+export function CatalogShell({ crumbs, children }: { crumbs: ReactNode[]; children: ReactNode }) {
   return (
-    <>
-      <div className="topbar"><div className="container"><span>Technology • Innovation • Trust</span><span>Rwanda | Serving individuals and businesses</span></div></div>
-      <header><div className="container nav">
-        <Link className="brand" to="/"><img className="brand-logo" src="/ipac-logo.svg" alt="IPAC Technologies logo" /><div><strong>IPAC TECHNOLOGIES</strong><small>TECHNOLOGY • INNOVATION • TRUST</small></div></Link>
-        <a className="nav-cta" href="/#contact">Contact Us</a>
-      </div></header>
-      <main><section><div className="container">
-        <nav className="crumbs" aria-label="Breadcrumb">{crumbs}</nav>
-        {children}
-        <p style={{ textAlign: "center", margin: "34px 0 0" }}><a className="btn" href="/#contact">Contact IPAC Technologies</a></p>
-      </div></section></main>
-    </>
+    <div className="mx-auto max-w-6xl px-5 py-8 md:py-12">
+      <nav aria-label="Breadcrumb" className="mb-6 flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground [&_a]:font-medium [&_a]:text-primary [&_a:hover]:underline">
+        {crumbs.map((c, i) => (
+          <Fragment key={i}>
+            {i > 0 && <ChevronRight className="size-3.5 shrink-0" />}
+            {c}
+          </Fragment>
+        ))}
+      </nav>
+      {children}
+    </div>
   );
 }
