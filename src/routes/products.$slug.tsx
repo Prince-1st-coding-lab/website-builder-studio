@@ -6,19 +6,21 @@ import { CatalogShell } from "@/components/CatalogShell";
 import { AvailabilityBadge } from "@/components/site/AvailabilityBadge";
 import { ProductCard } from "@/components/site/ProductCard";
 import { ProductImage } from "@/components/site/ProductImage";
-import { allProducts, findProduct, formatRWF } from "@/lib/catalog";
+import { buildCatalogIndex, FALLBACK_IMAGE, formatRWF } from "@/lib/catalog";
+import { catalogQueryOptions, useCatalog } from "@/lib/use-catalog";
 import { useCart } from "@/lib/cart";
 import { MAX_QTY } from "@/lib/cart-logic";
 import { whatsappUrl } from "@/lib/contact";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/products/$slug")({
-  loader: ({ params }) => {
-    if (!findProduct(params.slug)) throw notFound();
-    return { slug: params.slug };
+  loader: async ({ params, context }) => {
+    const p = buildCatalogIndex(await context.queryClient.ensureQueryData(catalogQueryOptions)).findProduct(params.slug);
+    if (!p) throw notFound();
+    return { slug: p.slug, name: p.name, desc: p.desc };
   },
   head: ({ loaderData }) => {
-    const p = loaderData ? findProduct(loaderData.slug) : undefined;
+    const p = loaderData;
     const title = p ? `${p.name} | IPAC Technologies` : "Product | IPAC Technologies";
     const description = p?.desc ?? "IT products and services in Rwanda.";
     return { meta: [{ title }, { name: "description", content: description }, { property: "og:title", content: title }, { property: "og:description", content: description }, ...(p ? [] : [{ name: "robots", content: "noindex" }])] };
@@ -35,13 +37,14 @@ export const Route = createFileRoute("/products/$slug")({
 
 function ProductPage() {
   const { slug } = Route.useLoaderData();
+  const { allProducts, findProduct } = useCatalog();
   const p = findProduct(slug);
   const [active, setActive] = useState(0);
   const [qty, setQty] = useState(1);
   const { add } = useCart();
   const navigate = useNavigate();
   if (!p) return null;
-  const image = p.images[active] ?? p.images[0] ?? "laptop-probook";
+  const image = p.images[active] ?? p.images[0] ?? FALLBACK_IMAGE;
   const buyable = p.kind === "product" && p.price !== null;
   const related = allProducts.filter((x) => x.sub.slug === p.sub.slug && x.slug !== p.slug).slice(0, 4);
   const addToCart = (go: boolean) => {

@@ -3,7 +3,8 @@ import { ArrowRight, BadgeCheck, Building2, Headset, MessageCircle, Phone, Shiel
 import { ProductCard } from "@/components/site/ProductCard";
 import { TrendingProductsSlider } from "@/components/site/TrendingProductsSlider";
 import { ProductImage } from "@/components/site/ProductImage";
-import { allProducts, catalog, findCategory, productImage } from "@/lib/catalog";
+import { FALLBACK_IMAGE, productImage } from "@/lib/catalog";
+import { useCatalog } from "@/lib/use-catalog";
 import { PHONE_DISPLAY, PHONE_TEL, whatsappUrl } from "@/lib/contact";
 
 export const Route = createFileRoute("/")({
@@ -19,8 +20,6 @@ export const Route = createFileRoute("/")({
   }),
   component: Index,
 });
-
-const featuredSlugs = ["hp-probook-450", "lenovo-thinkpad-e14", "hp-prodesk-400", "dell-p2422h", "kaspersky-plus", "microsoft-365-personal", "windows-11-pro", "external-hdd-1tb"];
 
 const why = [
   { icon: BadgeCheck, title: "Genuine products", text: "Original hardware and licensed software from recognised brands." },
@@ -43,7 +42,8 @@ function SectionHead({ kicker, title, text, action }: { kicker: string; title: s
 }
 
 function Index() {
-  const featured = featuredSlugs.map((s) => allProducts.find((p) => p.slug === s)).filter((p) => p !== undefined);
+  const { allProducts, catalog, findCategory } = useCatalog();
+  const featured = allProducts.filter((p) => p.featured).slice(0, 8);
   const services = findCategory("it-support")?.subs.flatMap((s) => s.products) ?? [];
   const hero = productImage("hero");
 
@@ -107,7 +107,7 @@ function Index() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {services.map((s) => (
             <Link key={s.slug} to="/products/$slug" params={{ slug: s.slug }} className="group overflow-hidden rounded-xl border bg-card">
-              <ProductImage image={s.images[0] ?? "service-setup"} alt={s.name} />
+              <ProductImage image={s.images[0] ?? FALLBACK_IMAGE} alt={s.name} />
               <div className="p-4">
                 <h3 className="font-semibold text-navy">{s.name}</h3>
                 <p className="mt-1 text-sm text-muted-foreground">{s.desc}</p>

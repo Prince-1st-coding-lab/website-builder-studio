@@ -6,7 +6,8 @@ import { ProductImage } from "@/components/site/ProductImage";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCart } from "@/lib/cart";
 import { MAX_QTY } from "@/lib/cart-logic";
-import { findProduct, formatRWF } from "@/lib/catalog";
+import { FALLBACK_IMAGE, formatRWF } from "@/lib/catalog";
+import { useCatalog } from "@/lib/use-catalog";
 
 export const Route = createFileRoute("/cart")({
   head: () => ({ meta: [{ title: "Your Cart | IPAC Technologies" }, { name: "description", content: "Review the products in your IPAC Technologies cart." }, { name: "robots", content: "noindex" }] }),
@@ -15,6 +16,7 @@ export const Route = createFileRoute("/cart")({
 
 function CartPage() {
   const { lines, ready, update, remove, count } = useCart();
+  const { findProduct } = useCatalog();
   return (
     <CatalogShell crumbs={[<Link key="h" to="/">Home</Link>, <span key="c">Cart</span>]}>
       <h1 className="text-3xl font-bold tracking-tight text-navy">Your cart</h1>
@@ -37,7 +39,7 @@ function CartPage() {
                 if (!p) return null;
                 return (
                   <li key={l.slug} className="grid grid-cols-[5rem_minmax(0,1fr)] gap-4 p-4 sm:grid-cols-[6rem_minmax(0,1fr)_auto]">
-                    <Link to="/products/$slug" params={{ slug: p.slug }}><ProductImage image={p.images[0] ?? "laptop-probook"} alt={p.name} className="rounded-lg" /></Link>
+                    <Link to="/products/$slug" params={{ slug: p.slug }}><ProductImage image={p.images[0] ?? FALLBACK_IMAGE} alt={p.name} className="rounded-lg" /></Link>
                     <div className="min-w-0">
                       <Link to="/products/$slug" params={{ slug: p.slug }} className="font-semibold text-navy hover:text-primary">{p.name}</Link>
                       <p className="mt-0.5 text-sm text-muted-foreground">{p.price !== null ? `${formatRWF(p.price)} each` : "Price on request"}</p>

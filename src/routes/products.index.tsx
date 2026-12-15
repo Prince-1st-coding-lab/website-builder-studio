@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { z } from "zod";
 import { CatalogShell } from "@/components/CatalogShell";
 import { ProductCard } from "@/components/site/ProductCard";
-import { allProducts, catalog } from "@/lib/catalog";
+import { useCatalog } from "@/lib/use-catalog";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/products/")({
@@ -20,6 +20,7 @@ export const Route = createFileRoute("/products/")({
 
 function ProductsPage() {
   const { category } = Route.useSearch();
+  const { allProducts, catalog } = useCatalog();
   const active = catalog.find((c) => c.slug === category);
   const list = active ? allProducts.filter((p) => p.category.slug === active.slug) : allProducts;
   const chip = (on: boolean) => cn("shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition-colors", on ? "border-primary bg-primary text-primary-foreground" : "bg-card text-foreground hover:border-primary hover:text-primary");

@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, Flame, Sparkles } from "lucide-react";
 import type { ProductEntry } from "@/lib/catalog";
-import { formatRWF } from "@/lib/catalog";
+import { FALLBACK_IMAGE, formatRWF } from "@/lib/catalog";
 import { ProductImage } from "./ProductImage";
 
 type Props = { products: ProductEntry[] };
@@ -86,7 +86,7 @@ export function TrendingProductsSlider({ products }: Props) {
               <Link to="/products/$slug" params={{ slug: product.slug }} className="block h-full">
                 <div className="relative overflow-hidden bg-[linear-gradient(145deg,hsl(var(--secondary)),hsl(var(--muted)))] p-2">
                   <div className="overflow-hidden rounded-xl [&_img]:transition-transform [&_img]:duration-500 group-hover:[&_img]:scale-105">
-                    <ProductImage image={product.images[0] ?? "laptop-probook"} alt={product.name} />
+                    <ProductImage image={product.images[0] ?? FALLBACK_IMAGE} alt={product.name} />
                   </div>
                   <span className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-navy px-3 py-1.5 text-[10px] font-black tracking-[0.12em] text-white shadow-lg">
                     <Flame className="size-3.5 text-amber-400" /> TRENDING

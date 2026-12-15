@@ -1,9 +1,11 @@
 import { useCart } from "@/lib/cart";
-import { findProduct, formatRWF } from "@/lib/catalog";
+import { FALLBACK_IMAGE, formatRWF } from "@/lib/catalog";
+import { useCatalog } from "@/lib/use-catalog";
 import { ProductImage } from "./ProductImage";
 
 export function OrderSummary({ showItems = false, delivery }: { showItems?: boolean; delivery?: "delivery" | "pickup" }) {
   const { lines, subtotal } = useCart();
+  const { findProduct } = useCatalog();
   return (
     <div className="rounded-xl border bg-card p-5">
       <h2 className="text-lg font-bold text-navy">Order summary</h2>
@@ -14,7 +16,7 @@ export function OrderSummary({ showItems = false, delivery }: { showItems?: bool
             if (!p) return null;
             return (
               <li key={l.slug} className="grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-3 py-3 text-sm">
-                <ProductImage image={p.images[0] ?? "laptop-probook"} alt="" className="rounded-md" />
+                <ProductImage image={p.images[0] ?? FALLBACK_IMAGE} alt="" className="rounded-md" />
                 <div className="min-w-0"><div className="truncate font-medium">{p.name}</div><div className="text-muted-foreground">Qty {l.qty}</div></div>
                 <div className="font-semibold">{p.price !== null ? formatRWF(p.price * l.qty) : "On request"}</div>
               </li>

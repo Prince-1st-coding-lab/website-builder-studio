@@ -1,12 +1,13 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { CatalogShell } from "@/components/CatalogShell";
 import { ProductCard } from "@/components/site/ProductCard";
-import { findCategory } from "@/lib/catalog";
+import { buildCatalogIndex } from "@/lib/catalog";
+import { catalogQueryOptions, useCatalog } from "@/lib/use-catalog";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/categories/$category/$sub")({
-  loader: ({ params }) => {
-    const cat = findCategory(params.category);
+  loader: async ({ params, context }) => {
+    const cat = buildCatalogIndex(await context.queryClient.ensureQueryData(catalogQueryOptions)).findCategory(params.category);
     const sub = cat?.subs.find((s) => s.slug === params.sub);
     if (!cat || !sub) throw notFound();
     return { category: cat.slug, sub: sub.slug, name: sub.name, desc: sub.desc };
@@ -21,7 +22,7 @@ export const Route = createFileRoute("/categories/$category/$sub")({
 
 function SubPage() {
   const d = Route.useLoaderData();
-  const cat = findCategory(d.category);
+  const cat = useCatalog().findCategory(d.category);
   const sub = cat?.subs.find((s) => s.slug === d.sub);
   if (!cat || !sub) return null;
   return (

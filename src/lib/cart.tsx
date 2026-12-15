@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { addLine, itemCount, setQty, subtotal, type CartLine } from "./cart-logic";
-import { findProduct } from "./catalog";
+import { useCatalog } from "./use-catalog";
 
 const KEY = "ipac-cart-v1";
 
@@ -20,6 +20,7 @@ const Ctx = createContext<CartCtx | null>(null);
 export function CartProvider({ children }: { children: ReactNode }) {
   const [lines, setLines] = useState<CartLine[]>([]);
   const [ready, setReady] = useState(false);
+  const { findProduct } = useCatalog();
 
   useEffect(() => {
     try {
@@ -47,7 +48,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     update: (slug, qty) => setLines((l) => setQty(l, slug, qty)),
     remove: (slug) => setLines((l) => setQty(l, slug, 0)),
     clear: () => setLines([]),
-  }), [lines, ready]);
+  }), [lines, ready, findProduct]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

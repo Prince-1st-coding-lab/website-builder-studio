@@ -3,16 +3,17 @@ import { ArrowRight } from "lucide-react";
 import { CatalogShell } from "@/components/CatalogShell";
 import { ProductCard } from "@/components/site/ProductCard";
 import { ProductImage } from "@/components/site/ProductImage";
-import { findCategory } from "@/lib/catalog";
+import { buildCatalogIndex } from "@/lib/catalog";
+import { catalogQueryOptions, useCatalog } from "@/lib/use-catalog";
 
 export const Route = createFileRoute("/categories/$category/")({
-  loader: ({ params }) => {
-    const cat = findCategory(params.category);
+  loader: async ({ params, context }) => {
+    const cat = buildCatalogIndex(await context.queryClient.ensureQueryData(catalogQueryOptions)).findCategory(params.category);
     if (!cat) throw notFound();
-    return { slug: cat.slug };
+    return { slug: cat.slug, name: cat.name, desc: cat.desc };
   },
   head: ({ loaderData }) => {
-    const c = loaderData ? findCategory(loaderData.slug) : undefined;
+    const c = loaderData;
     const title = c ? `${c.name} | IPAC Technologies` : "Category | IPAC Technologies";
     const description = c?.desc ?? "IT products and services in Rwanda.";
     return { meta: [{ title }, { name: "description", content: description }, { property: "og:title", content: title }, { property: "og:description", content: description }, ...(c ? [] : [{ name: "robots", content: "noindex" }])] };
@@ -22,7 +23,7 @@ export const Route = createFileRoute("/categories/$category/")({
 
 function CategoryPage() {
   const { slug } = Route.useLoaderData();
-  const cat = findCategory(slug);
+  const cat = useCatalog().findCategory(slug);
   if (!cat) return null;
   return (
     <CatalogShell crumbs={[<Link key="h" to="/">Home</Link>, <Link key="p" to="/products">Products</Link>, <span key="c">{cat.name}</span>]}>

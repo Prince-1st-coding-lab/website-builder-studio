@@ -1,11 +1,16 @@
+import { useMutation } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Banknote, CheckCircle2, Info, MessageCircle, Store, Truck } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
+import { Banknote, CheckCircle2, MessageCircle, Store, Truck } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import { toast } from "sonner";
 import { CatalogShell } from "@/components/CatalogShell";
 import { OrderSummary } from "@/components/site/OrderSummary";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCart } from "@/lib/cart";
-import { findProduct, formatRWF } from "@/lib/catalog";
+import { formatRWF } from "@/lib/catalog";
+import { placeOrder } from "@/lib/orders.functions";
+import { useCatalog } from "@/lib/use-catalog";
 import { checkoutSchema, type CheckoutForm } from "@/lib/checkout";
 import { whatsappUrl } from "@/lib/contact";
 import { cn } from "@/lib/utils";
@@ -22,7 +27,9 @@ function CheckoutPage() {
   const { lines, ready, subtotal, clear } = useCart();
   const [form, setForm] = useState<CheckoutForm>(empty);
   const [errors, setErrors] = useState<Errors>({});
-  const [done, setDone] = useState<string | null>(null);
+  const [done, setDone] = useState<{ orderNumber: string; msg: string } | null>(null);
+  const { findProduct } = useCatalog();
+  const place = useMutation({ mutationFn: useServerFn(placeOrder) });
 
   const set = <K extends keyof CheckoutForm>(k: K, v: CheckoutForm[K]) => {
     setForm((f) => ({ ...f, [k]: v }));
@@ -44,9 +51,21 @@ function CheckoutPage() {
     }
     const d = r.data;
     const items = lines.map((l) => { const p = findProduct(l.slug); return p ? `- ${p.name} × ${l.qty}${p.price !== null ? ` (${formatRWF(p.price * l.qty)})` : ""}` : ""; }).filter(Boolean).join("\n");
-    const msg = `Hello IPAC Technologies, I would like to place an order.\n\n${items}\n\nSubtotal: ${formatRWF(subtotal)}\nName: ${d.name}\nPhone: ${d.phone}\n${d.method === "delivery" ? `Delivery to: ${d.address}` : "Pickup from your office"}\nPayment: Cash${d.notes ? `\nNotes: ${d.notes}` : ""}`;
-    setDone(msg);
-    clear();
+    place.mutate(
+      { data: { customer: d, items: lines.map((l) => ({ slug: l.slug, qty: l.qty })) } },
+      {
+        onSuccess: (res) => {
+          if (!res.ok) {
+            toast.error(res.error);
+            return;
+          }
+          const msg = `Hello IPAC Technologies, I placed order ${res.orderNumber} on your website.\n\n${items}\n\nSubtotal: ${formatRWF(res.total)}\nName: ${d.name}\nPhone: ${d.phone}\n${d.method === "delivery" ? `Delivery to: ${d.address}` : "Pickup from your office"}\nPayment: Cash${d.notes ? `\nNotes: ${d.notes}` : ""}`;
+          setDone({ orderNumber: res.orderNumber, msg });
+          clear();
+        },
+        onError: () => toast.error("We could not save your order. Please try again or contact us on WhatsApp."),
+      },
+    );
   };
 
   if (done) {
@@ -54,9 +73,11 @@ function CheckoutPage() {
       <CatalogShell crumbs={[<Link key="h" to="/">Home</Link>, <span key="c">Checkout</span>]}>
         <div className="mx-auto max-w-lg rounded-xl border bg-card p-8 text-center">
           <CheckCircle2 className="mx-auto size-12 text-success" />
-          <h1 className="mt-4 text-2xl font-bold text-navy">Order details ready</h1>
-          <p className="mt-2 text-muted-foreground">This website is a preview, so your order has not been sent or saved yet. Send it to IPAC on WhatsApp and our team will confirm price, stock and timing.</p>
-          <a href={whatsappUrl(done)} target="_blank" rel="noopener noreferrer" className="mt-6 inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-whatsapp text-sm font-semibold text-primary-foreground hover:opacity-90"><MessageCircle className="size-4" />Send order on WhatsApp</a>
+          <h1 className="mt-4 text-2xl font-bold text-navy">Order received</h1>
+          <p className="mt-3 text-sm text-muted-foreground">Your order number</p>
+          <p className="text-xl font-bold tracking-wide text-navy">{done.orderNumber}</p>
+          <p className="mt-2 text-muted-foreground">Thank you. Our team will call you to confirm price, stock and timing. You pay in cash on delivery or at pickup. You can also send the order to us on WhatsApp for a faster reply.</p>
+          <a href={whatsappUrl(done.msg)} target="_blank" rel="noopener noreferrer" className="mt-6 inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-whatsapp text-sm font-semibold text-primary-foreground hover:opacity-90"><MessageCircle className="size-4" />Send order on WhatsApp</a>
           <Link to="/products" className="mt-3 inline-block text-sm font-semibold text-primary hover:underline">Continue shopping</Link>
         </div>
       </CatalogShell>
@@ -66,10 +87,6 @@ function CheckoutPage() {
   return (
     <CatalogShell crumbs={[<Link key="h" to="/">Home</Link>, <Link key="c" to="/cart">Cart</Link>, <span key="k">Checkout</span>]}>
       <h1 className="text-3xl font-bold tracking-tight text-navy">Checkout</h1>
-      <div className="mt-4 flex gap-3 rounded-lg border border-primary/30 bg-accent p-4 text-sm text-accent-foreground">
-        <Info className="mt-0.5 size-4 shrink-0 text-primary" />
-        <p>Demonstration checkout: orders are not saved or processed online yet. You can send your completed order to IPAC on WhatsApp.</p>
-      </div>
       {!ready ? (
         <Skeleton className="mt-8 h-96" />
       ) : lines.length === 0 ? (
@@ -109,7 +126,7 @@ function CheckoutPage() {
           </div>
           <div className="space-y-4 lg:sticky lg:top-28">
             <OrderSummary showItems delivery={form.method} />
-            <button type="submit" className="h-12 w-full rounded-lg bg-primary text-sm font-semibold text-primary-foreground hover:bg-primary/90">Review order</button>
+            <button type="submit" disabled={place.isPending} className="h-12 w-full rounded-lg bg-primary text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60">{place.isPending ? "Placing order…" : "Place order"}</button>
           </div>
         </form>
       )}
