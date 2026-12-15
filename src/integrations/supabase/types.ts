@@ -23,6 +23,7 @@ export type Database = {
           is_active: boolean
           name: string
           parent_id: string | null
+          short_name: string | null
           slug: string
           sort_order: number
           updated_at: string
@@ -36,6 +37,7 @@ export type Database = {
           is_active?: boolean
           name: string
           parent_id?: string | null
+          short_name?: string | null
           slug: string
           sort_order?: number
           updated_at?: string
@@ -48,6 +50,7 @@ export type Database = {
           is_active?: boolean
           name?: string
           parent_id?: string | null
+          short_name?: string | null
           slug?: string
           sort_order?: number
           updated_at?: string
@@ -389,6 +392,7 @@ export type Database = {
       }
       products: {
         Row: {
+          availability: string
           brand: string | null
           category_id: string | null
           created_at: string
@@ -399,6 +403,7 @@ export type Database = {
           is_featured: boolean
           is_new_arrival: boolean
           is_on_promotion: boolean
+          kind: string
           name: string
           price: number | null
           price_label: string | null
@@ -411,6 +416,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          availability?: string
           brand?: string | null
           category_id?: string | null
           created_at?: string
@@ -421,6 +427,7 @@ export type Database = {
           is_featured?: boolean
           is_new_arrival?: boolean
           is_on_promotion?: boolean
+          kind?: string
           name: string
           price?: number | null
           price_label?: string | null
@@ -432,6 +439,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          availability?: string
           brand?: string | null
           category_id?: string | null
           created_at?: string
@@ -442,6 +450,7 @@ export type Database = {
           is_featured?: boolean
           is_new_arrival?: boolean
           is_on_promotion?: boolean
+          kind?: string
           name?: string
           price?: number | null
           price_label?: string | null
@@ -511,6 +520,17 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      place_order: {
+        Args: {
+          p_customer_name: string
+          p_customer_phone: string
+          p_delivery_address: string
+          p_delivery_method: string
+          p_delivery_note: string
+          p_items: Json
+        }
+        Returns: Json
+      }
       submit_quote_request: {
         Args: {
           p_company_name: string
