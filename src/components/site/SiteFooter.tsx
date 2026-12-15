@@ -19,7 +19,6 @@ export function SiteFooter() {
           <Link to="/" hash="services">IT services</Link>
           <Link to="/" hash="about">About us</Link>
           <Link to="/cart">Your cart</Link>
-          <Link to="/admin">Staff sign-in</Link>
         </FooterCol>
         <FooterCol title="Contact">
           <a href={whatsappUrl()} target="_blank" rel="noopener noreferrer">WhatsApp: {PHONE_DISPLAY}</a>
