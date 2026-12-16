@@ -26,7 +26,10 @@ export function SiteFooter() {
           <span>Kigali, Rwanda</span>
         </FooterCol>
       </div>
-      <div className="mx-auto mt-12 max-w-6xl border-t border-navy-foreground/15 px-5 pt-6 text-xs text-navy-foreground/60">© 2026 IPAC Technologies Ltd. All rights reserved.</div>
+      <div className="mx-auto mt-12 flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-navy-foreground/15 px-5 pt-6 text-xs text-navy-foreground/60">
+        <span>© 2026 IPAC Technologies Ltd. All rights reserved.</span>
+        <Link to="/auth" className="hover:text-primary-foreground">Staff sign-in</Link>
+      </div>
     </footer>
   );
 }

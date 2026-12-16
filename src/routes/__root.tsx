@@ -4,6 +4,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useLocation,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
@@ -134,6 +135,8 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
+  // Staff pages keep the screen clear: no shopping assistant over the order list.
+  const staffArea = useLocation({ select: (l) => l.pathname.startsWith("/admin") });
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event) => {
@@ -155,7 +158,7 @@ function RootComponent() {
           </main>
           <SiteFooter />
         </div>
-        <AssistantWidget />
+        {!staffArea && <AssistantWidget />}
         <Toaster position="top-center" />
       </CartProvider>
     </QueryClientProvider>
