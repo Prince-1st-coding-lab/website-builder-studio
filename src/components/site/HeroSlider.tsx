@@ -69,12 +69,12 @@ export function HeroSlider() {
       onMouseLeave={() => setHovered(false)}
     >
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-        <div className="absolute -right-32 -top-40 size-[34rem] rounded-full bg-primary/20 blur-3xl" />
+        <div className="absolute -right-32 -top-40 size-136 rounded-full bg-primary/20 blur-3xl" />
         <div className="absolute -bottom-48 left-1/4 size-96 rounded-full bg-brand-orange/10 blur-3xl" />
         <div className="absolute inset-0 bg-linear-to-r from-navy via-navy/95 to-navy/55" />
       </div>
 
-      <div className="relative mx-auto grid min-h-[34rem] max-w-7xl items-center gap-5 px-5 py-10 sm:px-8 md:min-h-[36rem] md:grid-cols-[0.95fr_1.05fr] md:gap-2 md:py-12 lg:min-h-[39rem] lg:px-10">
+      <div className="relative mx-auto grid min-h-136 max-w-7xl items-center gap-5 px-5 py-10 sm:px-8 md:min-h-144 md:grid-cols-2 md:gap-2 md:py-12 lg:min-h-156 lg:px-10">
         {slides.map((slide, slideIndex) => {
           const active = slideIndex === index;
           return (
@@ -86,7 +86,7 @@ export function HeroSlider() {
               aria-hidden={!active}
               inert={!active}
               className={cn(
-                "col-span-full row-start-1 grid items-center gap-5 transition-opacity duration-500 motion-reduce:transition-none md:grid-cols-[0.95fr_1.05fr] md:gap-2",
+                "col-span-full row-start-1 grid items-center gap-5 transition-opacity duration-500 motion-reduce:transition-none md:grid-cols-2 md:gap-2",
                 active ? "relative opacity-100" : "pointer-events-none absolute inset-x-5 top-10 opacity-0 md:inset-x-8 lg:inset-x-10",
               )}
             >
@@ -124,7 +124,7 @@ export function HeroSlider() {
                 </p>
               </div>
 
-              <div className="relative order-1 flex min-h-52 items-center justify-center md:order-2 md:min-h-[28rem] lg:min-h-[32rem]">
+              <div className="relative order-1 flex min-h-52 items-center justify-center md:order-2 md:min-h-112 lg:min-h-128">
                 <div className="pointer-events-none absolute inset-8 rounded-full bg-primary/20 blur-3xl" aria-hidden="true" />
                 <img
                   src={slide.image}
@@ -134,7 +134,7 @@ export function HeroSlider() {
                   fetchPriority={slideIndex === 0 ? "high" : "auto"}
                   loading={slideIndex === 0 ? "eager" : "lazy"}
                   decoding="async"
-                  className="relative z-10 max-h-64 w-full object-contain drop-shadow-2xl sm:max-h-80 md:max-h-[27rem] lg:max-h-[31rem]"
+                  className="relative z-10 max-h-64 w-full object-contain drop-shadow-2xl sm:max-h-80 md:max-h-108 lg:max-h-124"
                 />
               </div>
             </div>
