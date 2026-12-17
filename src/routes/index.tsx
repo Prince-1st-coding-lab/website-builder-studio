@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, BadgeCheck, Building2, Headset, MessageCircle, Phone, ShieldCheck, Truck } from "lucide-react";
 import { ProductCard } from "@/components/site/ProductCard";
 import { TrendingProductsSlider } from "@/components/site/TrendingProductsSlider";
+import { HeroSlider } from "@/components/site/HeroSlider";
 import { ProductImage } from "@/components/site/ProductImage";
 import { FALLBACK_IMAGE, productImage } from "@/lib/catalog";
 import { useCatalog } from "@/lib/use-catalog";
@@ -45,25 +46,10 @@ function Index() {
   const { allProducts, catalog, findCategory } = useCatalog();
   const featured = allProducts.filter((p) => p.featured).slice(0, 8);
   const services = findCategory("it-support")?.subs.flatMap((s) => s.products) ?? [];
-  const hero = productImage("hero");
 
   return (
     <>
-      <section className="relative overflow-hidden bg-navy text-primary-foreground">
-        {hero && <img src={hero} alt="" width={1600} height={900} className="absolute inset-0 size-full object-cover opacity-35 lg:left-1/3 lg:w-2/3 lg:opacity-100" />}
-        <div className="absolute inset-0 bg-navy/70 lg:bg-linear-to-r lg:from-navy lg:from-40% lg:via-navy/85 lg:to-navy/10" />
-        <div className="relative mx-auto max-w-6xl px-5 py-20 md:py-28">
-          <div className="max-w-xl">
-            <p className="text-xs font-bold tracking-[0.16em] text-navy-foreground/80 uppercase">IPAC Technologies · Kigali</p>
-            <h1 className="mt-4 text-4xl leading-[1.08] font-bold tracking-tight md:text-5xl">Technology products and IT solutions you can rely on</h1>
-            <p className="mt-5 text-lg text-navy-foreground/90">Laptops, computers, genuine software and cybersecurity, with professional IT support for homes and businesses.</p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link to="/products" className="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90">Shop products <ArrowRight className="size-4" /></Link>
-              <Link to="/" hash="services" className="inline-flex items-center rounded-lg border border-primary-foreground/40 px-5 py-3 text-sm font-semibold transition-colors hover:bg-primary-foreground/10">IT services</Link>
-            </div>
-          </div>
-        </div>
-      </section>
+      <HeroSlider />
 
       <TrendingProductsSlider products={featured} />
 
