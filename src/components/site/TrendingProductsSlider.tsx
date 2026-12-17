@@ -1,121 +1,150 @@
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, ArrowRight, Flame, Sparkles } from "lucide-react";
+import { ChevronLeft, ChevronRight, Pause, Play, ShoppingCart } from "lucide-react";
 import type { ProductEntry } from "@/lib/catalog";
 import { FALLBACK_IMAGE, formatRWF } from "@/lib/catalog";
-import { ProductImage } from "./ProductImage";
+import { cn } from "@/lib/utils";
 
 type Props = { products: ProductEntry[] };
 
+const arrowClass =
+  "absolute top-1/2 z-10 flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-card text-navy shadow-lg ring-1 ring-navy/10 transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:ring-2 focus-visible:ring-ring";
+
 export function TrendingProductsSlider({ products }: Props) {
-  const trackRef = useRef<HTMLDivElement>(null);
-  const isPausedRef = useRef(false);
+  const count = products.length;
+  const [index, setIndex] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [hovered, setHovered] = useState(false);
 
-  const scroll = (direction: "left" | "right") => {
-    const track = trackRef.current;
-    if (!track) return;
+  // Decided after mount: the server cannot read the visitor's motion setting.
+  useEffect(() => {
+    setPlaying(!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }, []);
 
-    const atEnd = track.scrollLeft + track.clientWidth >= track.scrollWidth - 8;
-    if (direction === "right" && atEnd) {
-      track.scrollTo({ left: 0, behavior: "smooth" });
-      return;
-    }
-
-    track.scrollBy({
-      left: direction === "right" ? track.clientWidth * 0.82 : -track.clientWidth * 0.82,
-      behavior: "smooth",
-    });
-  };
+  const go = useCallback((step: number) => setIndex((i) => (i + step + count) % count), [count]);
 
   useEffect(() => {
-    if (products.length < 2) return;
+    if (!playing || hovered || count < 2) return;
+    const id = window.setInterval(() => {
+      if (document.visibilityState === "visible") go(1);
+    }, 5000);
+    return () => window.clearInterval(id);
+  }, [playing, hovered, count, go]);
 
-    const interval = window.setInterval(() => {
-      if (!isPausedRef.current && document.visibilityState === "visible") {
-        scroll("right");
-      }
-    }, 4000);
-
-    return () => window.clearInterval(interval);
-  }, [products.length]);
-
-  if (!products.length) return null;
+  if (!count) return null;
+  const active = Math.min(index, count - 1);
 
   return (
     <section
-      className="relative overflow-hidden bg-[linear-gradient(115deg,hsl(var(--secondary))_0%,hsl(var(--background))_55%,hsl(var(--secondary))_100%)] py-14 md:py-18"
+      className="relative overflow-hidden bg-linear-to-br from-background via-secondary to-primary/15"
       aria-labelledby="trending-products-title"
-      onMouseEnter={() => { isPausedRef.current = true; }}
-      onMouseLeave={() => { isPausedRef.current = false; }}
-      onFocusCapture={() => { isPausedRef.current = true; }}
-      onBlurCapture={() => { isPausedRef.current = false; }}
+      aria-roledescription="carousel"
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
     >
-      <div className="pointer-events-none absolute -right-24 -top-28 size-80 rounded-full bg-primary/10 blur-3xl" />
-      <div className="relative mx-auto max-w-6xl px-5">
-        <div className="mb-8 flex items-end justify-between gap-4">
-          <div>
-            <p className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1.5 text-xs font-extrabold tracking-[0.12em] text-primary uppercase">
-              <Sparkles className="size-3.5" /> IPAC picks
-            </p>
-            <h2 id="trending-products-title" className="mt-3 text-2xl font-bold tracking-tight text-navy md:text-3xl">
-              Trending products
-            </h2>
-            <p className="mt-2 max-w-xl text-sm text-muted-foreground md:text-base">
-              The products getting attention right now. Take a closer look.
-            </p>
-          </div>
-          <div className="hidden shrink-0 items-center gap-2 sm:flex">
-            <button type="button" onClick={() => scroll("left")} aria-label="Scroll products left" className="flex size-10 items-center justify-center rounded-full border border-primary/20 bg-card text-navy shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary hover:bg-primary hover:text-primary-foreground">
-              <ArrowLeft className="size-4" />
-            </button>
-            <button type="button" onClick={() => scroll("right")} aria-label="Scroll products right" className="flex size-10 items-center justify-center rounded-full border border-primary/20 bg-card text-navy shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary hover:bg-primary hover:text-primary-foreground">
-              <ArrowRight className="size-4" />
-            </button>
-          </div>
+      <div className="pointer-events-none absolute -top-24 right-0 size-96 rounded-full bg-primary/15 blur-3xl" />
+
+      <div className="relative mx-auto max-w-6xl px-5 pt-10 pb-24 md:pt-14 md:pb-28">
+        <h2 id="trending-products-title" className="sr-only">Trending products</h2>
+
+        <div className="grid">
+          {products.map((product, i) => {
+            const shown = i === active;
+            return (
+              <div
+                key={product.slug}
+                role="group"
+                aria-roledescription="slide"
+                aria-label={`${i + 1} of ${count}: ${product.name}`}
+                aria-hidden={!shown}
+                inert={!shown}
+                className={cn(
+                  "col-start-1 row-start-1 grid items-center gap-8 transition-opacity duration-500 md:grid-cols-2 md:gap-10",
+                  shown ? "opacity-100" : "pointer-events-none opacity-0",
+                )}
+              >
+                <div className="order-2 min-w-0 md:order-1">
+                  <p className="text-xs font-bold tracking-[0.16em] text-primary uppercase">Trending now · {product.category.name}</p>
+                  <h3 className="mt-3 text-3xl leading-[1.1] font-extrabold tracking-tight text-navy md:text-4xl lg:text-5xl">{product.name}</h3>
+                  <p className="mt-4 line-clamp-3 max-w-md text-base text-foreground/75 md:text-lg">{product.desc}</p>
+                  <p className="mt-5 text-2xl font-extrabold text-primary">
+                    {product.price === null ? (product.kind === "service" ? "Request a quote" : "Price on request") : formatRWF(product.price)}
+                  </p>
+                  <div className="mt-6 flex flex-wrap gap-3">
+                    <Link to="/products/$slug" params={{ slug: product.slug }} className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-md transition-colors hover:bg-primary/90">
+                      <ShoppingCart className="size-4" /> Shop now
+                    </Link>
+                    <Link to="/products" className="inline-flex items-center rounded-full border-2 border-primary bg-card px-6 py-3 text-sm font-semibold text-primary transition-colors hover:bg-primary hover:text-primary-foreground">
+                      Explore all products
+                    </Link>
+                  </div>
+                </div>
+
+                <div className="relative order-1 px-6 md:order-2 md:px-8">
+                  <Link to="/products/$slug" params={{ slug: product.slug }} className="block overflow-hidden rounded-3xl bg-card shadow-[0_30px_60px_-30px] shadow-navy/50 ring-1 ring-navy/10">
+                    <img
+                      src={product.images[0] ?? FALLBACK_IMAGE}
+                      alt={product.name}
+                      width={800}
+                      height={600}
+                      loading="lazy"
+                      decoding="async"
+                      className="aspect-[4/3] w-full object-cover"
+                    />
+                  </Link>
+                  <span className="absolute -top-3 left-2 -rotate-6 rounded-md bg-navy px-3 py-1 text-xs font-black tracking-wider text-primary-foreground uppercase shadow-lg md:left-4 md:text-sm">
+                    Special
+                    <span className="mt-0.5 -mx-3 -mb-1 block rounded-b-md bg-brand-orange px-3 py-1 text-navy-deep">Trending</span>
+                  </span>
+                </div>
+              </div>
+            );
+          })}
+
+          {count > 1 && (
+            <div className="pointer-events-none col-start-1 row-start-1 grid items-center md:grid-cols-2 md:gap-10">
+              <div className="pointer-events-auto relative aspect-[4/3] self-start md:col-start-2 md:self-center">
+                <button type="button" onClick={() => go(-1)} aria-label="Previous product" className={cn(arrowClass, "left-0")}>
+                  <ChevronLeft className="size-5" />
+                </button>
+                <button type="button" onClick={() => go(1)} aria-label="Next product" className={cn(arrowClass, "right-0")}>
+                  <ChevronRight className="size-5" />
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
-        <div
-          ref={trackRef}
-          className="flex snap-x snap-mandatory gap-5 overflow-x-auto scroll-smooth px-1 pb-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-          aria-label="Trending products carousel"
-          onTouchStart={() => { isPausedRef.current = true; }}
-          onTouchEnd={() => { isPausedRef.current = false; }}
-        >
-          {products.map((product, index) => (
-            <article key={product.slug} className="group relative w-[78%] min-w-[78%] snap-start overflow-hidden rounded-2xl border border-primary/15 bg-card shadow-[0_12px_35px_-20px_hsl(var(--foreground)/0.35)] transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-[0_22px_45px_-22px_hsl(var(--primary)/0.45)] sm:w-[46%] sm:min-w-[46%] lg:w-[calc(25%-15px)] lg:min-w-[calc(25%-15px)]">
-              <Link to="/products/$slug" params={{ slug: product.slug }} className="block h-full">
-                <div className="relative overflow-hidden bg-[linear-gradient(145deg,hsl(var(--secondary)),hsl(var(--muted)))] p-2">
-                  <div className="overflow-hidden rounded-xl [&_img]:transition-transform [&_img]:duration-500 group-hover:[&_img]:scale-105">
-                    <ProductImage image={product.images[0] ?? FALLBACK_IMAGE} alt={product.name} />
-                  </div>
-                  <span className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-navy px-3 py-1.5 text-[10px] font-black tracking-[0.12em] text-white shadow-lg">
-                    <Flame className="size-3.5 text-amber-400" /> TRENDING
-                  </span>
-                  <span className="absolute right-4 top-4 flex size-8 items-center justify-center rounded-full border border-white/70 bg-white/90 text-navy shadow-sm">
-                    <span className="text-xs font-black">{String(index + 1).padStart(2, "0")}</span>
-                  </span>
-                </div>
-                <div className="p-4 md:p-5">
-                  <p className="text-[10px] font-extrabold tracking-[0.14em] text-primary uppercase">{product.category.name}</p>
-                  <h3 className="mt-2 line-clamp-2 min-h-12 text-base font-bold leading-snug text-navy transition-colors group-hover:text-primary">{product.name}</h3>
-                  <div className="mt-3 flex items-center justify-between gap-2 border-t border-dashed pt-3">
-                    <div>
-                      <p className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">IPAC price</p>
-                      <p className="mt-0.5 text-sm font-extrabold text-navy md:text-base">
-                        {product.price === null ? "Price on request" : formatRWF(product.price)}
-                      </p>
-                    </div>
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-transform group-hover:translate-x-1">
-                      <ArrowRight className="size-4" />
-                    </span>
-                  </div>
-                </div>
-              </Link>
-            </article>
-          ))}
-        </div>
-        <p className="mt-1 text-center text-xs font-medium text-muted-foreground sm:hidden">Swipe to explore the featured picks <span aria-hidden="true">→</span></p>
+        {count > 1 && (
+          <div className="mt-8 flex items-center justify-center gap-3">
+            <div className="flex items-center gap-2">
+              {products.map((product, i) => (
+                <button
+                  key={product.slug}
+                  type="button"
+                  onClick={() => setIndex(i)}
+                  aria-label={`Show ${product.name}`}
+                  aria-current={i === active}
+                  className={cn("h-2.5 rounded-full transition-all", i === active ? "w-7 bg-primary" : "w-2.5 bg-navy/25 hover:bg-navy/50")}
+                />
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => setPlaying((p) => !p)}
+              aria-label={playing ? "Pause slideshow" : "Play slideshow"}
+              className="flex size-8 items-center justify-center rounded-full bg-card text-navy shadow-sm ring-1 ring-navy/10 transition-colors hover:bg-primary hover:text-primary-foreground"
+            >
+              {playing ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
+            </button>
+          </div>
+        )}
       </div>
+
+      <svg aria-hidden="true" viewBox="0 0 1440 120" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 bottom-0 h-14 w-full md:h-20">
+        <path className="fill-primary" d="M0 70 C 240 20 480 110 760 70 C 1040 30 1240 20 1440 60 L1440 120 L0 120 Z" />
+        <path className="fill-navy" d="M0 95 C 300 50 560 125 820 95 C 1080 65 1260 60 1440 90 L1440 120 L0 120 Z" />
+      </svg>
     </section>
   );
 }
