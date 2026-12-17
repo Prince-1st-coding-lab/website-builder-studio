@@ -90,7 +90,7 @@ export function HeroSlider() {
                 active ? "relative opacity-100" : "pointer-events-none absolute inset-x-5 top-10 opacity-0 md:inset-x-8 lg:inset-x-10",
               )}
             >
-              <div className="order-2 z-10 min-w-0 md:order-1 md:py-8">
+              <div className={cn("order-2 z-10 min-w-0 md:order-1 md:py-8", active && "hero-copy-enter")}>
                 <div className="inline-flex items-center gap-2 rounded-full border border-brand-orange/40 bg-brand-orange/10 px-3 py-1.5 text-xs font-bold tracking-wide text-brand-orange">
                   <span className="size-1.5 rounded-full bg-brand-orange" />
                   {slide.eyebrow}
@@ -124,7 +124,7 @@ export function HeroSlider() {
                 </p>
               </div>
 
-              <div className="relative order-1 flex min-h-52 items-center justify-center md:order-2 md:min-h-112 lg:min-h-128">
+              <div className={cn("relative order-1 flex min-h-52 items-center justify-center md:order-2 md:min-h-112 lg:min-h-128", active && "hero-art-enter")}>
                 <div className="pointer-events-none absolute inset-8 rounded-full bg-primary/20 blur-3xl" aria-hidden="true" />
                 <img
                   src={slide.image}
@@ -134,7 +134,7 @@ export function HeroSlider() {
                   fetchPriority={slideIndex === 0 ? "high" : "auto"}
                   loading={slideIndex === 0 ? "eager" : "lazy"}
                   decoding="async"
-                  className="relative z-10 max-h-64 w-full object-contain drop-shadow-2xl sm:max-h-80 md:max-h-108 lg:max-h-124"
+                  className="hero-art-float relative z-10 max-h-64 w-full object-contain drop-shadow-2xl sm:max-h-80 md:max-h-108 lg:max-h-124"
                 />
               </div>
             </div>
