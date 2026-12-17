@@ -4,7 +4,7 @@ import { ProductCard } from "@/components/site/ProductCard";
 import { TrendingProductsSlider } from "@/components/site/TrendingProductsSlider";
 import { HeroSlider } from "@/components/site/HeroSlider";
 import { ProductImage } from "@/components/site/ProductImage";
-import { FALLBACK_IMAGE, productImage } from "@/lib/catalog";
+import { FALLBACK_IMAGE } from "@/lib/catalog";
 import { useCatalog } from "@/lib/use-catalog";
 import { PHONE_DISPLAY, PHONE_TEL, whatsappUrl } from "@/lib/contact";
 
