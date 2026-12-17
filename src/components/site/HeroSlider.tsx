@@ -10,9 +10,7 @@ const slides = [
     description:
       "High-performance laptops, desktops, monitors and accessories for business, school and home.",
     primaryLabel: "Shop Products",
-    primaryHref: "/products",
     secondaryLabel: "Get expert advice",
-    secondaryHref: "/#contact",
     image: "/images/hero-computers.webp",
     imageAlt: "Selection of computers, laptops and accessories",
   },
@@ -22,9 +20,7 @@ const slides = [
     description:
       "Find genuine antivirus, Microsoft Office, operating systems and practical security solutions for your organisation.",
     primaryLabel: "Explore Software",
-    primaryHref: "/categories/software",
     secondaryLabel: "Talk to our team",
-    secondaryHref: "/#contact",
     image: "/images/hero-security.webp",
     imageAlt: "Genuine software and cybersecurity solutions",
   },
@@ -34,9 +30,7 @@ const slides = [
     description:
       "Keep your technology running with networking, repairs, maintenance and expert technical consulting.",
     primaryLabel: "IT Services",
-    primaryHref: "/categories/it-support",
     secondaryLabel: "Request a quote",
-    secondaryHref: "/#contact",
     image: "/images/hero-services.webp",
     imageAlt: "Professional IT networking and technical support services",
   },
@@ -108,15 +102,18 @@ export function HeroSlider() {
                   {slide.description}
                 </p>
                 <div className="mt-7 flex flex-wrap gap-3">
+                  {slideIndex === 0 ? (
+                    <Link to="/products" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-primary px-5 py-3 text-sm font-bold text-primary-foreground shadow-lg shadow-navy-deep/20 transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-navy">
+                      {slide.primaryLabel}<ArrowRight className="size-4" />
+                    </Link>
+                  ) : (
+                    <Link to="/categories/$category" params={{ category: slideIndex === 1 ? "software" : "it-support" }} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-primary px-5 py-3 text-sm font-bold text-primary-foreground shadow-lg shadow-navy-deep/20 transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-navy">
+                      {slide.primaryLabel}<ArrowRight className="size-4" />
+                    </Link>
+                  )}
                   <Link
-                    to={slide.primaryHref}
-                    className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-primary px-5 py-3 text-sm font-bold text-primary-foreground shadow-lg shadow-navy-deep/20 transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-navy"
-                  >
-                    {slide.primaryLabel}
-                    <ArrowRight className="size-4" />
-                  </Link>
-                  <Link
-                    to={slide.secondaryHref}
+                    to="/"
+                    hash="contact"
                     className="inline-flex min-h-12 items-center justify-center rounded-lg border border-primary-foreground/35 bg-primary-foreground/5 px-5 py-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-foreground/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground"
                   >
                     {slide.secondaryLabel}
