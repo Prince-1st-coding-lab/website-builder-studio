@@ -2,29 +2,44 @@ import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-q
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
+import { Pencil, Plus } from "lucide-react";
 import { AdminError, AdminNotFound, EmptyState, SelectField } from "@/components/admin/AdminBits";
+import { AVAILABILITY, ProductEditor } from "@/components/admin/ProductEditor";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
-import { adminProductsQuery } from "@/lib/admin";
+import { adminCategoriesQuery, adminProductsQuery, type AdminProduct } from "@/lib/admin";
 import { parsePriceInput } from "@/lib/admin-logic";
 
 export const Route = createFileRoute("/_authenticated/admin/products")({
-  loader: ({ context }) => context.queryClient.ensureQueryData(adminProductsQuery),
+  loader: async ({ context: { queryClient } }) => {
+    await Promise.all([queryClient.ensureQueryData(adminProductsQuery), queryClient.ensureQueryData(adminCategoriesQuery)]);
+  },
   errorComponent: AdminError,
   notFoundComponent: AdminNotFound,
   component: ProductsPage,
 });
 
-const AVAILABILITY: Record<string, string> = { in_stock: "In stock", limited_stock: "Limited stock", on_order: "Available on order" };
 type Patch = { price: number | null } | { availability: string } | { is_active: boolean } | { is_featured: boolean };
-type Row = Awaited<ReturnType<NonNullable<typeof adminProductsQuery.queryFn>>>[number];
+type Row = AdminProduct;
 
 function ProductsPage() {
   const { data: products } = useSuspenseQuery(adminProductsQuery);
   const queryClient = useQueryClient();
   const router = useRouter();
+  const { data: categories } = useSuspenseQuery(adminCategoriesQuery);
   const [search, setSearch] = useState("");
+  // "new" adds a product, a product edits it, null keeps the editor closed.
+  const [editing, setEditing] = useState<Row | "new" | null>(null);
+  // The shop reads the same products, so refresh it too.
+  const refresh = async () => {
+    await Promise.all([queryClient.invalidateQueries({ queryKey: adminProductsQuery.queryKey }), queryClient.invalidateQueries({ queryKey: ["catalog"] })]);
+    await router.invalidate();
+  };
+  // Products sit in subcategories; a main category without any can hold them directly.
+  const categoryOptions = categories
+    .filter((c) => c.parent_id !== null)
+    .map((c) => ({ id: c.id, label: `${categories.find((p) => p.id === c.parent_id)?.name ?? ""} › ${c.name}` }));
   const update = useMutation({
     mutationFn: async (v: { id: string; patch: Patch }) => {
       const { error } = await supabase.from("products").update(v.patch).eq("id", v.id);
@@ -32,9 +47,7 @@ function ProductsPage() {
     },
     onSuccess: async () => {
       toast.success("Product updated");
-      // The shop reads the same products, so refresh it too.
-      await Promise.all([queryClient.invalidateQueries({ queryKey: adminProductsQuery.queryKey }), queryClient.invalidateQueries({ queryKey: ["catalog"] })]);
-      await router.invalidate();
+      await refresh();
     },
     onError: () => toast.error("Could not update the product. Please try again."),
   });
@@ -44,22 +57,33 @@ function ProductsPage() {
 
   return (
     <section>
-      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_260px] sm:items-end">
+      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_240px_auto] sm:items-end">
         <div>
           <h2 className="text-lg font-semibold text-navy">Products <span className="font-normal text-muted-foreground">({shown.length})</span></h2>
           <p className="text-sm text-muted-foreground">Change prices, stock and what is shown in the shop.</p>
         </div>
         <Input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search products" aria-label="Search products" />
+        <button type="button" onClick={() => setEditing("new")} className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"><Plus className="size-4" />Add product</button>
       </div>
       <div className="mt-4 space-y-3">
         {shown.length === 0 && <EmptyState>No products match your search.</EmptyState>}
-        {shown.map((p) => <ProductRow key={p.id} p={p} busy={update.isPending} save={(patch) => update.mutate({ id: p.id, patch })} />)}
+        {shown.map((p) => <ProductRow key={p.id} p={p} busy={update.isPending} save={(patch) => update.mutate({ id: p.id, patch })} onEdit={() => setEditing(p)} />)}
       </div>
+      {editing !== null && (
+        <ProductEditor
+          key={editing === "new" ? "new" : editing.id}
+          product={editing === "new" ? null : editing}
+          categories={categoryOptions}
+          takenSlugs={products.map((p) => p.slug)}
+          onClose={() => setEditing(null)}
+          onChanged={refresh}
+        />
+      )}
     </section>
   );
 }
 
-function ProductRow({ p, busy, save }: { p: Row; busy: boolean; save: (patch: Patch) => void }) {
+function ProductRow({ p, busy, save, onEdit }: { p: Row; busy: boolean; save: (patch: Patch) => void; onEdit: () => void }) {
   const current = p.price === null ? null : Number(p.price);
   const [price, setPrice] = useState(current === null ? "" : String(current));
   const parsed = parsePriceInput(price);
@@ -70,6 +94,7 @@ function ProductRow({ p, busy, save }: { p: Row; busy: boolean; save: (patch: Pa
       <div className="min-w-0">
         <h3 className="font-semibold text-navy">{p.name}</h3>
         <p className="text-xs text-muted-foreground">{p.categories?.name ?? "No category"}{p.kind === "service" ? " · Service (quoted, not sold online)" : ""}</p>
+        <button type="button" onClick={onEdit} aria-label={`Edit ${p.name}`} className="mt-2 inline-flex h-8 items-center gap-1.5 rounded-md border border-input bg-background px-2.5 text-xs font-medium hover:bg-muted"><Pencil className="size-3.5" />Edit details</button>
       </div>
       <form className="min-w-0" onSubmit={(e) => { e.preventDefault(); if (parsed.ok && dirty) save({ price: parsed.value }); }}>
         <label htmlFor={`price-${p.id}`} className="text-xs font-medium text-muted-foreground">Price (RWF)</label>

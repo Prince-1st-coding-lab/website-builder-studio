@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parsePriceInput } from "@/lib/admin-logic";
+import { parsePriceInput, parseSpecs, summarizeOrders, uniqueSlug } from "@/lib/admin-logic";
 
 describe("parsePriceInput", () => {
   it("treats a blank price as price on request", () => {
@@ -12,5 +12,36 @@ describe("parsePriceInput", () => {
   it("rejects negative and non-numeric prices", () => {
     expect(parsePriceInput("-5").ok).toBe(false);
     expect(parsePriceInput("abc").ok).toBe(false);
+  });
+});
+
+describe("uniqueSlug", () => {
+  it("makes an address from the name and numbers duplicates", () => {
+    expect(uniqueSlug("HP ProBook 450 G10", [])).toBe("hp-probook-450-g10");
+    expect(uniqueSlug("HP ProBook 450 G10", ["hp-probook-450-g10", "hp-probook-450-g10-2"])).toBe("hp-probook-450-g10-3");
+  });
+});
+
+describe("parseSpecs", () => {
+  it("reads one specification per line and skips blank lines", () => {
+    expect(parseSpecs("Processor: Intel Core i5\n\nPorts: USB-C: 2")).toEqual({ ok: true, specs: [["Processor", "Intel Core i5"], ["Ports", "USB-C: 2"]] });
+  });
+  it("rejects lines without a value and repeated names", () => {
+    expect(parseSpecs("Processor").ok).toBe(false);
+    expect(parseSpecs("RAM: 8 GB\nram: 16 GB").ok).toBe(false);
+  });
+});
+
+describe("summarizeOrders", () => {
+  it("counts new and in-progress orders and adds up completed sales only", () => {
+    const orders = [
+      { status: "pending", total: 100 },
+      { status: "confirmed", total: 200 },
+      { status: "out_for_delivery", total: 300 },
+      { status: "completed", total: "1500.50" },
+      { status: "completed", total: 500 },
+      { status: "cancelled", total: 900 },
+    ];
+    expect(summarizeOrders(orders)).toEqual({ newOrders: 1, inProgress: 2, completedSales: 2000.5 });
   });
 });

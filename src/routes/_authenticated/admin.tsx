@@ -54,7 +54,8 @@ function AdminLayout() {
         {signOutButton}
       </div>
       <nav aria-label="Admin sections" className="mt-5 flex gap-1.5 overflow-x-auto border-b pb-3">
-        <Link to="/admin" activeOptions={{ exact: true, includeSearch: false }} className={tab}>Orders</Link>
+        <Link to="/admin" activeOptions={{ exact: true }} className={tab}>Overview</Link>
+        <Link to="/admin/orders" activeOptions={{ includeSearch: false }} className={tab}>Orders</Link>
         <Link to="/admin/products" className={tab}>Products</Link>
         <Link to="/admin/inquiries" className={tab}>Quote requests</Link>
       </nav>

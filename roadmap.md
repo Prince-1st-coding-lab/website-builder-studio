@@ -5,4 +5,6 @@
 - [x] Admin sign-in page (/auth) + admin area (orders, products, quote requests)
 - [x] Admin role is granted automatically to imbugazange1@gmail.com once that account is created and confirmed
 - [x] Footer "Staff sign-in" link
-- [ ] Owner creates the admin account at /auth with imbugazange1@gmail.com (waits on the owner)
+- [x] Owner created the admin account (imbugazange1@gmail.com, confirmed, admin role granted)
+- [x] Admin overview page; add, edit and delete products
+- [ ] Product photo upload and category management in the admin (waits on the owner's answer)

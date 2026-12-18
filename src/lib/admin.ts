@@ -35,9 +35,21 @@ export const adminProductsQuery = queryOptions({
   queryFn: async () => {
     const { data, error } = await supabase
       .from("products")
-      .select("id,name,price,availability,is_active,is_featured,kind,categories(name)")
+      .select("id,name,slug,price,availability,is_active,is_featured,kind,category_id,short_description,description,categories(name),product_specifications(spec_name,spec_value,sort_order)")
       .order("name");
     if (error) throw failed("products", error);
+    return data;
+  },
+});
+
+export type AdminProduct = Awaited<ReturnType<NonNullable<typeof adminProductsQuery.queryFn>>>[number];
+
+/** Every category and subcategory, hidden ones included; products belong to subcategories. */
+export const adminCategoriesQuery = queryOptions({
+  queryKey: ["admin", "categories"],
+  queryFn: async () => {
+    const { data, error } = await supabase.from("categories").select("id,name,parent_id,sort_order").order("sort_order");
+    if (error) throw failed("categories", error);
     return data;
   },
 });

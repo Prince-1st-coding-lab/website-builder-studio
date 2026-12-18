@@ -1,92 +1,82 @@
-import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
-import { toast } from "sonner";
-import { z } from "zod";
-import { AdminError, AdminNotFound, EmptyState, formatDate, SelectField, StatusBadge } from "@/components/admin/AdminBits";
-import { supabase } from "@/integrations/supabase/client";
-import { adminOrdersQuery } from "@/lib/admin";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArrowRight } from "lucide-react";
+import { AdminError, AdminNotFound, EmptyState, formatDate, StatusBadge } from "@/components/admin/AdminBits";
+import { adminInquiriesQuery, adminOrdersQuery, adminProductsQuery } from "@/lib/admin";
+import { summarizeOrders } from "@/lib/admin-logic";
 import { formatRWF } from "@/lib/catalog";
-import { ORDER_STATUSES, PAYMENT_STATUSES, statusLabel } from "@/lib/orders";
 
 export const Route = createFileRoute("/_authenticated/admin/")({
-  validateSearch: z.object({ status: z.string().optional() }),
-  loader: ({ context }) => context.queryClient.ensureQueryData(adminOrdersQuery),
+  loader: async ({ context: { queryClient } }) => {
+    await Promise.all([queryClient.ensureQueryData(adminOrdersQuery), queryClient.ensureQueryData(adminProductsQuery), queryClient.ensureQueryData(adminInquiriesQuery)]);
+  },
   errorComponent: AdminError,
   notFoundComponent: AdminNotFound,
-  component: OrdersPage,
+  component: OverviewPage,
 });
 
-function OrdersPage() {
-  const { status } = Route.useSearch();
-  const navigate = Route.useNavigate();
-  const { data: orders } = useSuspenseQuery(adminOrdersQuery);
-  const queryClient = useQueryClient();
-  const update = useMutation({
-    mutationFn: async (v: { id: string; patch: { status: string } | { payment_status: string } }) => {
-      const { error } = await supabase.from("orders").update(v.patch).eq("id", v.id);
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      toast.success("Order updated");
-      return queryClient.invalidateQueries({ queryKey: adminOrdersQuery.queryKey });
-    },
-    onError: () => toast.error("Could not update the order. Please try again."),
-  });
+const card = "block rounded-xl border bg-card p-4 transition-colors hover:border-primary sm:p-5";
 
-  const filter = ORDER_STATUSES.find((s) => s === status);
-  const shown = filter ? orders.filter((o) => o.status === filter) : orders;
+function Stat({ label, value, hint }: { label: string; value: string; hint: string }) {
+  return (
+    <>
+      <p className="text-xs font-medium text-muted-foreground">{label}</p>
+      <p className="mt-1 truncate text-2xl font-bold text-navy">{value}</p>
+      <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
+    </>
+  );
+}
+
+function OverviewPage() {
+  const { data: orders } = useSuspenseQuery(adminOrdersQuery);
+  const { data: products } = useSuspenseQuery(adminProductsQuery);
+  const { data: inquiries } = useSuspenseQuery(adminInquiriesQuery);
+  const summary = summarizeOrders(orders);
+  const newQuotes = inquiries.filter((q) => q.status === "new").length;
+  const shown = products.filter((p) => p.is_active).length;
+  const recent = orders.slice(0, 5);
 
   return (
     <section>
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3">
-        <h2 className="text-lg font-semibold text-navy">Orders <span className="font-normal text-muted-foreground">({shown.length})</span></h2>
-        <SelectField
-          label="Show"
-          value={filter ?? "all"}
-          options={["all", ...ORDER_STATUSES]}
-          format={(s) => (s === "all" ? "All orders" : statusLabel(s))}
-          onChange={(v) => void navigate({ to: ".", search: v === "all" ? {} : { status: v }, replace: true })}
-        />
+      <h2 className="text-lg font-semibold text-navy">Overview</h2>
+      <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Link to="/admin/orders" search={{ status: "pending" }} className={card}>
+          <Stat label="New orders" value={String(summary.newOrders)} hint="Waiting to be confirmed" />
+        </Link>
+        <Link to="/admin/orders" className={card}>
+          <Stat label="Orders in progress" value={String(summary.inProgress)} hint="Confirmed, not yet completed" />
+        </Link>
+        <Link to="/admin/inquiries" className={card}>
+          <Stat label="New quote requests" value={String(newQuotes)} hint={`${inquiries.length} in total`} />
+        </Link>
+        <Link to="/admin/products" className={card}>
+          <Stat label="Products in the shop" value={String(shown)} hint={`${products.length - shown} hidden`} />
+        </Link>
+      </div>
+      <div className="mt-3 rounded-xl border bg-card p-4 sm:p-5">
+        <Stat label="Completed sales" value={formatRWF(summary.completedSales)} hint="Total of orders marked as completed" />
       </div>
 
-      <div className="mt-4 space-y-4">
-        {shown.length === 0 && <EmptyState>{orders.length === 0 ? "No orders yet. New orders from the website checkout appear here." : "No orders with this status."}</EmptyState>}
-        {shown.map((o) => (
-          <article key={o.id} className="rounded-xl border bg-card p-4 sm:p-5">
-            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
-              <div className="min-w-0">
-                <h3 className="truncate font-semibold text-navy">{o.order_number}</h3>
-                <p className="text-xs text-muted-foreground">{formatDate(o.created_at)}</p>
-              </div>
-              <StatusBadge status={o.status} />
-            </div>
-
-            <div className="mt-4 grid gap-4 text-sm md:grid-cols-2">
-              <div className="min-w-0 space-y-1">
-                <p className="font-medium">{o.customer_name}</p>
-                <p><a href={`tel:${o.customer_phone}`} className="text-primary hover:underline">{o.customer_phone}</a></p>
-                <p className="text-muted-foreground">{o.delivery_method === "delivery" ? `Delivery to: ${o.delivery_address ?? ""}` : "Pickup from the office"}</p>
-                {o.delivery_note && <p className="text-muted-foreground">Note: {o.delivery_note}</p>}
-              </div>
-              <div className="min-w-0">
-                <ul className="space-y-1">
-                  {o.order_items.map((i) => (
-                    <li key={i.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-3">
-                      <span className="min-w-0">{i.product_name} × {i.quantity}</span>
-                      <span className="shrink-0 text-muted-foreground">{formatRWF(Number(i.line_total))}</span>
-                    </li>
-                  ))}
-                </ul>
-                <p className="mt-2 flex justify-between border-t pt-2 font-semibold text-navy"><span>Total (cash)</span><span>{formatRWF(Number(o.total))}</span></p>
-              </div>
-            </div>
-
-            <div className="mt-4 grid grid-cols-2 gap-3 border-t pt-4 sm:max-w-md">
-              <SelectField label="Order status" value={o.status} options={ORDER_STATUSES} disabled={update.isPending} onChange={(v) => update.mutate({ id: o.id, patch: { status: v } })} />
-              <SelectField label="Payment" value={o.payment_status} options={PAYMENT_STATUSES} disabled={update.isPending} onChange={(v) => update.mutate({ id: o.id, patch: { payment_status: v } })} />
-            </div>
-          </article>
-        ))}
+      <div className="mt-8 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+        <h2 className="text-lg font-semibold text-navy">Latest orders</h2>
+        <Link to="/admin/orders" className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">All orders<ArrowRight className="size-4" /></Link>
+      </div>
+      <div className="mt-4">
+        {recent.length === 0 ? (
+          <EmptyState>No orders yet. New orders from the website checkout appear here.</EmptyState>
+        ) : (
+          <ul className="divide-y rounded-xl border bg-card">
+            {recent.map((o) => (
+              <li key={o.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 p-4">
+                <div className="min-w-0">
+                  <p className="truncate font-medium text-navy">{o.order_number} · {o.customer_name}</p>
+                  <p className="text-xs text-muted-foreground">{formatDate(o.created_at)} · {formatRWF(Number(o.total))}</p>
+                </div>
+                <StatusBadge status={o.status} />
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </section>
   );
