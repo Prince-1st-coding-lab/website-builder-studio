@@ -15,10 +15,10 @@ const links: { label: string; to: "/" | "/products"; hash?: string }[] = [
 
 export function Brand({ compact = false }: { compact?: boolean }) {
   return (
-    <Link to="/" className="flex min-w-0 items-center gap-3" aria-label="IPAC Technologies Ltd home">
-      <img src="/ipac-logo.svg" alt="IPAC Technologies Ltd logo" width={44} height={44} className="size-10 shrink-0 sm:size-11" />
+    <Link to="/" className="flex min-w-0 items-center gap-3" aria-label="IPAC Technologies home">
+      <img src="/ipac-logo.svg" alt="" width={44} height={44} className="size-10 shrink-0 rounded-full sm:size-11" />
       <span className="min-w-0 leading-tight">
-        <span className="block truncate text-base font-bold tracking-wide text-navy sm:text-lg">IPAC TECHNOLOGIES LTD</span>
+        <span className="block truncate text-base font-bold tracking-wide text-navy sm:text-lg">IPAC TECHNOLOGIES</span>
         {!compact && <span className="hidden truncate text-[10px] sm:block font-semibold tracking-[0.14em] text-primary">TECHNOLOGY • INNOVATION • TRUST</span>}
       </span>
     </Link>
