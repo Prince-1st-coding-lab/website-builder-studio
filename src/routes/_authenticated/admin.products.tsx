@@ -29,6 +29,7 @@ function ProductsPage() {
   const router = useRouter();
   const { data: categories } = useSuspenseQuery(adminCategoriesQuery);
   const [search, setSearch] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("all");
   // "new" adds a product, a product edits it, null keeps the editor closed.
   const [editing, setEditing] = useState<Row | "new" | null>(null);
   // The shop reads the same products, so refresh it too.
@@ -53,17 +54,28 @@ function ProductsPage() {
   });
 
   const q = search.trim().toLowerCase();
-  const shown = q ? products.filter((p) => p.name.toLowerCase().includes(q)) : products;
+  const shown = products.filter((p) => (!q || p.name.toLowerCase().includes(q)) && (categoryFilter === "all" || p.category_id === categoryFilter));
+  const visibleCount = products.filter((p) => p.is_active).length;
+  const featuredCount = products.filter((p) => p.is_featured).length;
 
   return (
     <section>
-      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_240px_auto] sm:items-end">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-navy">Products <span className="font-normal text-muted-foreground">({shown.length})</span></h2>
-          <p className="text-sm text-muted-foreground">Change prices, stock and what is shown in the shop.</p>
+          <h2 className="text-xl font-bold text-navy">Products <span className="font-normal text-muted-foreground">({shown.length})</span></h2>
+          <p className="mt-1 text-sm text-muted-foreground">Manage catalogue, pricing, availability and visibility.</p>
         </div>
         <Input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search products" aria-label="Search products" />
         <button type="button" onClick={() => setEditing("new")} className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"><Plus className="size-4" />Add product</button>
+      </div>
+      <div className="mt-4 grid grid-cols-3 gap-2">
+        <div className="rounded-xl border bg-muted/30 p-3"><p className="text-[11px] text-muted-foreground">Total products</p><p className="mt-1 text-xl font-bold text-navy">{products.length}</p></div>
+        <div className="rounded-xl border bg-muted/30 p-3"><p className="text-[11px] text-muted-foreground">Visible</p><p className="mt-1 text-xl font-bold text-navy">{visibleCount}</p></div>
+        <div className="rounded-xl border bg-muted/30 p-3"><p className="text-[11px] text-muted-foreground">Featured</p><p className="mt-1 text-xl font-bold text-navy">{featuredCount}</p></div>
+      </div>
+      <div className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_220px]">
+        <Input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search products by name…" aria-label="Search products" />
+        <SelectField label="Category" value={categoryFilter} options={["all", ...categoryOptions.map((c) => c.id)]} format={(id) => id === "all" ? "All categories" : categoryOptions.find((c) => c.id === id)?.label ?? id} onChange={setCategoryFilter} />
       </div>
       <div className="mt-4 space-y-3">
         {shown.length === 0 && <EmptyState>No products match your search.</EmptyState>}
