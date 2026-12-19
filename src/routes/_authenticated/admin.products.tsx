@@ -77,7 +77,7 @@ function ProductsPage() {
     if (sort === "name-desc") return b.name.localeCompare(a.name);
     if (sort === "price-asc") return Number(a.price ?? Infinity) - Number(b.price ?? Infinity);
     if (sort === "price-desc") return Number(b.price ?? -Infinity) - Number(a.price ?? -Infinity);
-    if (sort === "newest") return b.id.localeCompare(a.id);
+    if (sort === "category") return (categoryById.get(a.category_id ?? "")?.name ?? "").localeCompare(categoryById.get(b.category_id ?? "")?.name ?? "");
     return a.name.localeCompare(b.name);
   });
   const pageCount = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE));
@@ -152,7 +152,7 @@ function ProductsPage() {
 
           <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_190px]">
             <div className="relative"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input className="pl-9" type="search" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Search name, description or category…" aria-label="Search products" /></div>
-            <SelectField label="Sort products" value={sort} options={["name-asc", "name-desc", "price-asc", "price-desc", "newest"]} format={(v) => ({ "name-asc": "Name: A to Z", "name-desc": "Name: Z to A", "price-asc": "Price: low to high", "price-desc": "Price: high to low", newest: "Recently added" })[v] ?? v} onChange={(v) => { setSort(v); setPage(1); }} />
+            <SelectField label="Sort products" value={sort} options={["name-asc", "name-desc", "price-asc", "price-desc", "newest"]} format={(v) => ({ "name-asc": "Name: A to Z", "name-desc": "Name: Z to A", "price-asc": "Price: low to high", "price-desc": "Price: high to low", category: "Category: A to Z" })[v] ?? v} onChange={(v) => { setSort(v); setPage(1); }} />
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5 border-b pb-2">
