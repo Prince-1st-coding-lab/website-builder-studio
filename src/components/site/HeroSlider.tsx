@@ -125,6 +125,14 @@ export function HeroSlider() {
               </div>
 
               <div className={cn("relative order-1 flex min-h-52 items-center justify-center md:order-2 md:min-h-112 lg:min-h-128", active && "hero-art-enter")}>
+                <button
+                  type="button"
+                  onClick={() => go(-1)}
+                  aria-label="Previous slide"
+                  className={cn(arrowClass, "absolute left-0 top-1/2 z-20 -translate-y-1/2 md:left-1")}
+                >
+                  <ChevronLeft className="size-5" />
+                </button>
                 <div className="pointer-events-none absolute inset-8 rounded-full bg-primary/20 blur-3xl" aria-hidden="true" />
                 <img
                   src={slide.image}
@@ -136,22 +144,21 @@ export function HeroSlider() {
                   decoding="async"
                   className="hero-art-float relative z-10 max-h-64 w-full object-contain drop-shadow-2xl sm:max-h-80 md:max-h-108 lg:max-h-124"
                 />
+                <button
+                  type="button"
+                  onClick={() => go(1)}
+                  aria-label="Next slide"
+                  className={cn(arrowClass, "absolute right-0 top-1/2 z-20 -translate-y-1/2 md:right-1")}
+                >
+                  <ChevronRight className="size-5" />
+                </button>
               </div>
             </div>
           );
         })}
       </div>
 
-      <div className="relative mx-auto flex max-w-7xl items-center justify-between px-5 pb-7 sm:px-8 lg:px-10">
-        <div className="flex items-center gap-2">
-          <button type="button" onClick={() => go(-1)} aria-label="Previous slide" className={arrowClass}>
-            <ChevronLeft className="size-5" />
-          </button>
-          <button type="button" onClick={() => go(1)} aria-label="Next slide" className={arrowClass}>
-            <ChevronRight className="size-5" />
-          </button>
-        </div>
-
+      <div className="relative mx-auto flex max-w-7xl items-center justify-end px-5 pb-7 sm:px-8 lg:px-10">
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2" aria-label="Choose a slide">
             {slides.map((slide, slideIndex) => (
