@@ -6,6 +6,7 @@ import { useCart } from "@/lib/cart";
 import { PHONE_DISPLAY, PHONE_TEL } from "@/lib/contact";
 
 const links: { label: string; to: "/" | "/products"; hash?: string }[] = [
+  { label: "Home", to: "/" },
   { label: "Products", to: "/products" },
   { label: "Services", to: "/", hash: "services" },
   { label: "About", to: "/", hash: "about" },
