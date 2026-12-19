@@ -47,6 +47,7 @@ function ProductPage() {
   const image = p.images[active] ?? p.images[0] ?? FALLBACK_IMAGE;
   const buyable = p.kind === "product" && p.price !== null;
   const related = allProducts.filter((x) => x.sub.slug === p.sub.slug && x.slug !== p.slug).slice(0, 4);
+  const askAssistant = () => window.dispatchEvent(new CustomEvent("ipac:open-assistant", { detail: { productName: p.name, price: p.price, availability: p.availability, description: p.details, specs: p.specs } }));
   const addToCart = (go: boolean) => {
     add(p.slug, qty);
     if (go) navigate({ to: "/cart" });
@@ -96,6 +97,7 @@ function ProductPage() {
           ) : (
             <a href={whatsappUrl(`Hello IPAC Technologies, I would like a quote for: ${p.name}.`)} target="_blank" rel="noopener noreferrer" className="mt-6 inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 sm:w-auto"><MessageCircle className="size-4" />Request a quote on WhatsApp</a>
           )}
+          <button type="button" onClick={askAssistant} className="mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-primary/40 px-5 text-sm font-semibold text-primary hover:bg-primary/5 sm:w-auto"><MessageCircle className="size-4" />Ask IPAC AI about this product</button>
           <ul className="mt-6 space-y-2 text-sm text-foreground/80">
             <li className="flex items-center gap-2"><Truck className="size-4 text-primary" />Delivery in Kigali or pickup from our office</li>
             <li className="flex items-center gap-2"><Check className="size-4 text-primary" />Pay cash on delivery or at pickup</li>
