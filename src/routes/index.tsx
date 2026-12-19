@@ -107,15 +107,16 @@ function Index() {
       <section className="border-y bg-secondary py-16 md:py-20" id="about">
         <div className="mx-auto grid max-w-6xl gap-12 px-5 lg:grid-cols-[1fr_1.4fr] lg:items-center">
           <div>
-            <p className="text-xs font-bold tracking-[0.14em] text-primary uppercase">About IPAC</p>
-            <h2 className="mt-2 text-2xl font-bold tracking-tight text-navy md:text-3xl">A technology partner for Rwandan homes and businesses</h2>
-            <p className="mt-4 text-muted-foreground">IPAC Technologies combines product knowledge, practical IT expertise and customer-focused service, helping you choose the right technology and keep it running.</p>
+            <p className="inline-flex items-center rounded-full border border-primary/25 bg-card px-3 py-1.5 text-xs font-bold tracking-[0.14em] text-primary uppercase">About Us</p>
+            <h2 className="mt-4 text-2xl font-bold tracking-tight text-navy md:text-3xl">Who we are</h2>
+            <p className="mt-3 text-lg font-semibold leading-snug text-navy">A technology partner for Rwandan homes and businesses.</p>
+            <p className="mt-4 leading-7 text-muted-foreground">IPAC Technologies combines dependable technology products, practical IT expertise and customer-focused service. We help individuals and organisations choose the right solutions, work confidently and keep their technology running.</p>
           </div>
-          <div className="grid gap-6 sm:grid-cols-2">
+          <div className="grid gap-x-8 gap-y-7 sm:grid-cols-2">
             {why.map(({ icon: Icon, title, text }) => (
               <div key={title} className="flex gap-4">
                 <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-card text-primary shadow-xs"><Icon className="size-5" /></div>
-                <div><h3 className="font-semibold text-navy">{title}</h3><p className="mt-1 text-sm text-muted-foreground">{text}</p></div>
+                <div><h3 className="font-semibold text-navy">{title}</h3><p className="mt-1 text-sm leading-6 text-muted-foreground">{text}</p></div>
               </div>
             ))}
           </div>
