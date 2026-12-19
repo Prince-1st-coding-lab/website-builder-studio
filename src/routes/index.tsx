@@ -104,18 +104,63 @@ function Index() {
         </div>
       </section>
 
-      <section className="border-y bg-secondary py-16 md:py-20" id="about">
-        <div className="mx-auto grid max-w-6xl gap-12 px-5 lg:grid-cols-[1fr_1.4fr] lg:items-center">
-          <div>
-            <p className="text-xs font-bold tracking-[0.14em] text-primary uppercase">About IPAC</p>
-            <h2 className="mt-2 text-2xl font-bold tracking-tight text-navy md:text-3xl">A technology partner for Rwandan homes and businesses</h2>
-            <p className="mt-4 text-muted-foreground">IPAC Technologies combines product knowledge, practical IT expertise and customer-focused service, helping you choose the right technology and keep it running.</p>
+      <section className="relative overflow-hidden border-y bg-secondary py-16 md:py-24" id="about">
+        <div className="mx-auto max-w-6xl px-5">
+          <div className="grid items-center gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
+            <div className="group relative">
+              <div className="absolute -left-3 -top-3 h-28 w-28 rounded-tl-2xl border-l-2 border-t-2 border-primary/50 sm:-left-5 sm:-top-5" />
+              <div className="relative overflow-hidden rounded-2xl bg-navy shadow-xl shadow-navy/10">
+                <img
+                  src="/images/hero-computers.webp"
+                  alt="Professional computers and technology solutions"
+                  loading="lazy"
+                  className="aspect-[5/4] w-full object-cover transition-transform duration-700 group-hover:scale-[1.025]"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-navy/75 via-transparent to-transparent" />
+                <div className="absolute bottom-5 left-5 right-5 flex items-end justify-between gap-4 text-white sm:bottom-7 sm:left-7 sm:right-7">
+                  <div>
+                    <p className="text-[10px] font-semibold tracking-[0.2em] text-white/70 uppercase">Technology, made practical</p>
+                    <p className="mt-1 text-lg font-semibold sm:text-xl">Your needs. Our expertise.</p>
+                  </div>
+                  <span className="rounded-full border border-white/35 px-3 py-1.5 text-[10px] font-bold tracking-[0.16em]">IPAC / RW</span>
+                </div>
+              </div>
+              <div className="absolute -bottom-5 right-4 rounded-xl border border-border bg-card px-4 py-3 shadow-lg sm:right-7">
+                <p className="text-[10px] font-bold tracking-[0.15em] text-primary uppercase">Your local tech partner</p>
+                <p className="mt-1 text-sm font-semibold text-navy">Based in Rwanda</p>
+              </div>
+            </div>
+
+            <div className="pt-2 lg:py-4">
+              <p className="flex items-center gap-3 text-xs font-bold tracking-[0.16em] text-primary uppercase">
+                <span className="h-px w-8 bg-primary" /> A little about us
+              </p>
+              <h2 className="mt-5 max-w-xl text-3xl font-bold leading-[1.12] tracking-tight text-navy sm:text-4xl lg:text-[2.7rem]">
+                Technology that moves your world <span className="text-primary">forward.</span>
+              </h2>
+              <p className="mt-5 max-w-xl text-base leading-7 text-muted-foreground">
+                At IPAC Technologies, we make choosing and using technology simpler. We bring together dependable products, hands-on technical knowledge and responsive local support for people and businesses across Rwanda.
+              </p>
+              <div className="mt-7 flex items-center gap-3 border-l-2 border-primary/50 pl-4">
+                <img src="/ipac-logo.svg" alt="IPAC Technologies" className="h-9 w-auto max-w-[112px] object-contain" />
+                <div>
+                  <p className="text-sm font-bold tracking-wide text-navy">IPAC TECHNOLOGIES</p>
+                  <p className="text-xs text-muted-foreground">Technology with purpose.</p>
+                </div>
+              </div>
+            </div>
           </div>
-          <div className="grid gap-6 sm:grid-cols-2">
-            {why.map(({ icon: Icon, title, text }) => (
-              <div key={title} className="flex gap-4">
-                <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-card text-primary shadow-xs"><Icon className="size-5" /></div>
-                <div><h3 className="font-semibold text-navy">{title}</h3><p className="mt-1 text-sm text-muted-foreground">{text}</p></div>
+
+          <div className="mt-16 grid gap-0 border-t border-border/80 sm:grid-cols-3">
+            {[
+              { number: "01", title: "Know-how you can trust", text: "Clear guidance grounded in practical IT experience." },
+              { number: "02", title: "Solutions that fit", text: "The right technology for your needs and your budget." },
+              { number: "03", title: "Support that stays", text: "A local team ready to help beyond the purchase." },
+            ].map((item) => (
+              <div key={item.number} className="group border-b border-border/80 py-5 sm:border-b-0 sm:px-6 sm:first:pl-0 sm:last:pr-0 sm:not-last:border-r">
+                <p className="text-xs font-bold tracking-[0.14em] text-primary">{item.number}</p>
+                <h3 className="mt-3 font-semibold text-navy">{item.title}</h3>
+                <p className="mt-1.5 max-w-xs text-sm leading-6 text-muted-foreground">{item.text}</p>
               </div>
             ))}
           </div>
