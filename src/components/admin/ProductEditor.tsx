@@ -1,5 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { ImagePlus } from "lucide-react";
 import { toast } from "sonner";
 import { SelectField } from "@/components/admin/AdminBits";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
@@ -9,12 +10,22 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import type { AdminProduct } from "@/lib/admin";
-import { parsePriceInput, parseSpecs, uniqueSlug } from "@/lib/admin-logic";
+import { checkPhoto, MAX_PHOTOS, parsePriceInput, parseSpecs, PHOTO_BUCKET, photoStoragePath, photoUrl, uniqueSlug } from "@/lib/admin-logic";
+import { toWebp } from "@/lib/photo-upload";
 
 export const AVAILABILITY: Record<string, string> = { in_stock: "In stock", limited_stock: "Limited stock", on_order: "Available on order" };
 const KINDS: Record<string, string> = { product: "Product (sold online)", service: "Service (quoted on WhatsApp)" };
 const bySort = (a: { sort_order: number }, b: { sort_order: number }) => a.sort_order - b.sort_order;
 const label = "text-xs font-medium text-muted-foreground";
+
+/** A photo already in the shop (url only) or one picked from the device and not uploaded yet (file). */
+type Photo = { url: string; file?: File };
+
+function useLatest<T>(value: T) {
+  const ref = useRef(value);
+  ref.current = value;
+  return ref;
+}
 
 export type CategoryOption = { id: string; label: string };
 
@@ -38,7 +49,32 @@ export function ProductEditor({ product, categories, takenSlugs, onClose, onChan
   const [active, setActive] = useState(product?.is_active ?? true);
   const [featured, setFeatured] = useState(product?.is_featured ?? false);
   const [specs, setSpecs] = useState(() => (product ? [...product.product_specifications].sort(bySort).map((s) => `${s.spec_name}: ${s.spec_value}`).join("\n") : ""));
+  const [photos, setPhotos] = useState<Photo[]>(() => (product ? [...product.product_images].sort(bySort).map((i) => ({ url: i.image_url })) : []));
   const [error, setError] = useState("");
+
+  // Free the temporary previews of picked files when the editor closes.
+  const photosRef = useLatest(photos);
+  useEffect(() => () => { for (const ph of photosRef.current) if (ph.file) URL.revokeObjectURL(ph.url); }, [photosRef]);
+
+  const addFiles = (files: FileList | null) => {
+    if (!files) return;
+    const next = [...photos];
+    for (const file of Array.from(files)) {
+      const problem = checkPhoto(file, next.length);
+      if (problem) { setError(problem); break; }
+      next.push({ url: URL.createObjectURL(file), file });
+      setError("");
+    }
+    setPhotos(next);
+  };
+
+  const removeStored = async (urls: string[]) => {
+    const paths = urls.map(photoStoragePath).filter((x): x is string => x !== null);
+    if (paths.length === 0) return;
+    // The product is already saved; a leftover file is harmless, so only log it.
+    const { error: e } = await supabase.storage.from(PHOTO_BUCKET).remove(paths);
+    if (e) console.error("[admin:photo-remove]", e);
+  };
 
   const done = async (message: string) => {
     toast.success(message);
@@ -70,8 +106,26 @@ export function ProductEditor({ product, categories, takenSlugs, onClose, onChan
         if (e) throw e;
         id = data.id;
       }
+      const productId = id;
+      const before = product ? product.product_images.map((i) => i.image_url) : [];
+      const urls: string[] = [];
+      for (const ph of photos) {
+        if (!ph.file) { urls.push(ph.url); continue; }
+        const path = `${productId}/${crypto.randomUUID()}.webp`;
+        const { error: e } = await supabase.storage.from(PHOTO_BUCKET).upload(path, await toWebp(ph.file), { contentType: "image/webp", cacheControl: "31536000" });
+        if (e) throw e;
+        urls.push(photoUrl(path));
+      }
+      if (before.length > 0) {
+        const { error: e } = await supabase.from("product_images").delete().eq("product_id", productId);
+        if (e) throw e;
+      }
+      if (urls.length > 0) {
+        const { error: e } = await supabase.from("product_images").insert(urls.map((image_url, i) => ({ product_id: productId, image_url, alt_text: fields.name, is_primary: i === 0, sort_order: i })));
+        if (e) throw e;
+      }
+      await removeStored(before.filter((u) => !urls.includes(u)));
       if (v.specs.length > 0) {
-        const productId = id;
         const { error: e } = await supabase.from("product_specifications").insert(v.specs.map(([spec_name, spec_value], i) => ({ product_id: productId, spec_name, spec_value, sort_order: i })));
         if (e) throw e;
       }
@@ -87,6 +141,7 @@ export function ProductEditor({ product, categories, takenSlugs, onClose, onChan
     mutationFn: async (id: string) => {
       const { error: e } = await supabase.from("products").delete().eq("id", id);
       if (e) throw e;
+      await removeStored(product ? product.product_images.map((i) => i.image_url) : []);
     },
     onSuccess: () => done("Product deleted"),
     onError: (e) => {
@@ -140,6 +195,30 @@ export function ProductEditor({ product, categories, takenSlugs, onClose, onChan
             Specifications (one per line, written as Name: value)
             <Textarea value={specs} onChange={(e) => setSpecs(e.target.value)} rows={5} placeholder={"Processor: Intel Core i5\nMemory: 8 GB"} />
           </label>
+          <div className="sm:col-span-2">
+            <p className={label}>Photos (up to {MAX_PHOTOS}; the first one is the main photo)</p>
+            <ul className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {photos.map((ph, i) => (
+                <li key={ph.url} className="overflow-hidden rounded-lg border bg-card">
+                  <img src={ph.url} alt={`Photo ${i + 1}`} className="aspect-[4/3] w-full bg-secondary object-cover" />
+                  <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-1 p-1.5 text-xs">
+                    {i === 0 ? <span className="truncate px-1.5 font-medium text-success">Main photo</span> : <button type="button" disabled={busy} onClick={() => setPhotos([ph, ...photos.filter((x) => x !== ph)])} className="h-7 truncate rounded px-1.5 text-left font-medium text-primary hover:bg-muted">Make main</button>}
+                    <button type="button" disabled={busy} aria-label={`Remove photo ${i + 1}`} onClick={() => setPhotos(photos.filter((x) => x !== ph))} className="h-7 rounded px-1.5 font-medium text-destructive hover:bg-destructive/10">Remove</button>
+                  </div>
+                </li>
+              ))}
+              {photos.length < MAX_PHOTOS && (
+                <li>
+                  <label className="flex aspect-[4/3] w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-input text-sm font-medium text-primary hover:bg-muted focus-within:ring-3 focus-within:ring-ring">
+                    <ImagePlus className="size-5" />
+                    Add photos
+                    <input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={busy} className="sr-only" onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
+                  </label>
+                </li>
+              )}
+            </ul>
+            {photos.length === 0 && <p className="mt-2 text-xs text-muted-foreground">Without a photo the shop shows a default picture.</p>}
+          </div>
           <div className="flex flex-wrap gap-x-6 gap-y-3 sm:col-span-2">
             <label className="flex items-center gap-2 text-sm"><Switch checked={active} onCheckedChange={setActive} />Shown in the shop</label>
             <label className="flex items-center gap-2 text-sm"><Switch checked={featured} onCheckedChange={setFeatured} />Featured on the home page</label>

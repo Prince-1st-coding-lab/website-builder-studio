@@ -24,6 +24,7 @@ import { Route as AuthenticatedAdminOrdersRouteImport } from './routes/_authenti
 import { Route as AuthenticatedAdminProductsRouteImport } from './routes/_authenticated/admin.products'
 import { Route as CategoriesCategoryIndexRouteImport } from './routes/categories.$category.index'
 import { Route as CategoriesCategorySubRouteImport } from './routes/categories.$category.$sub'
+import { Route as ApiPublicPhotosSplatRouteImport } from './routes/api/public/photos.$'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -102,6 +103,11 @@ const CategoriesCategorySubRoute = CategoriesCategorySubRouteImport.update({
   path: '/categories/$category/$sub',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicPhotosSplatRoute = ApiPublicPhotosSplatRouteImport.update({
+  id: '/api/public/photos/$',
+  path: '/api/public/photos/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -118,6 +124,7 @@ export interface FileRoutesByFullPath {
   '/categories/$category/$sub': typeof CategoriesCategorySubRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/categories/$category/': typeof CategoriesCategoryIndexRoute
+  '/api/public/photos/$': typeof ApiPublicPhotosSplatRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -133,6 +140,7 @@ export interface FileRoutesByTo {
   '/categories/$category/$sub': typeof CategoriesCategorySubRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/categories/$category': typeof CategoriesCategoryIndexRoute
+  '/api/public/photos/$': typeof ApiPublicPhotosSplatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -151,6 +159,7 @@ export interface FileRoutesById {
   '/categories/$category/$sub': typeof CategoriesCategorySubRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/categories/$category/': typeof CategoriesCategoryIndexRoute
+  '/api/public/photos/$': typeof ApiPublicPhotosSplatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -169,6 +178,7 @@ export interface FileRouteTypes {
     | '/categories/$category/$sub'
     | '/admin/'
     | '/categories/$category/'
+    | '/api/public/photos/$'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -184,6 +194,7 @@ export interface FileRouteTypes {
     | '/categories/$category/$sub'
     | '/admin'
     | '/categories/$category'
+    | '/api/public/photos/$'
   id:
     | '__root__'
     | '/'
@@ -201,6 +212,7 @@ export interface FileRouteTypes {
     | '/categories/$category/$sub'
     | '/_authenticated/admin/'
     | '/categories/$category/'
+    | '/api/public/photos/$'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -214,6 +226,7 @@ export interface RootRouteChildren {
   ProductsIndexRoute: typeof ProductsIndexRoute
   CategoriesCategorySubRoute: typeof CategoriesCategorySubRoute
   CategoriesCategoryIndexRoute: typeof CategoriesCategoryIndexRoute
+  ApiPublicPhotosSplatRoute: typeof ApiPublicPhotosSplatRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -323,6 +336,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CategoriesCategorySubRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/photos/$': {
+      id: '/api/public/photos/$'
+      path: '/api/public/photos/$'
+      fullPath: '/api/public/photos/$'
+      preLoaderRoute: typeof ApiPublicPhotosSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -365,6 +385,7 @@ const rootRouteChildren: RootRouteChildren = {
   ProductsIndexRoute: ProductsIndexRoute,
   CategoriesCategorySubRoute: CategoriesCategorySubRoute,
   CategoriesCategoryIndexRoute: CategoriesCategoryIndexRoute,
+  ApiPublicPhotosSplatRoute: ApiPublicPhotosSplatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

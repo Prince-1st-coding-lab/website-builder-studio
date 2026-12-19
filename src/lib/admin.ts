@@ -35,7 +35,7 @@ export const adminProductsQuery = queryOptions({
   queryFn: async () => {
     const { data, error } = await supabase
       .from("products")
-      .select("id,name,slug,price,availability,is_active,is_featured,kind,category_id,short_description,description,categories(name),product_specifications(spec_name,spec_value,sort_order)")
+      .select("id,name,slug,price,availability,is_active,is_featured,kind,category_id,short_description,description,categories(name),product_specifications(spec_name,spec_value,sort_order),product_images(image_url,sort_order)")
       .order("name");
     if (error) throw failed("products", error);
     return data;

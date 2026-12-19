@@ -1,0 +1,4 @@
+CREATE POLICY "Anyone can view product photos" ON storage.objects FOR SELECT TO anon, authenticated USING (bucket_id = 'product-photos');
+CREATE POLICY "Admins add product photos" ON storage.objects FOR INSERT TO authenticated WITH CHECK (bucket_id = 'product-photos' AND (SELECT private.is_admin()));
+CREATE POLICY "Admins change product photos" ON storage.objects FOR UPDATE TO authenticated USING (bucket_id = 'product-photos' AND (SELECT private.is_admin())) WITH CHECK (bucket_id = 'product-photos' AND (SELECT private.is_admin()));
+CREATE POLICY "Admins remove product photos" ON storage.objects FOR DELETE TO authenticated USING (bucket_id = 'product-photos' AND (SELECT private.is_admin()));

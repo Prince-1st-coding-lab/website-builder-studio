@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parsePriceInput, parseSpecs, summarizeOrders, uniqueSlug } from "@/lib/admin-logic";
+import { checkPhoto, photoStoragePath, photoUrl, parsePriceInput, parseSpecs, summarizeOrders, uniqueSlug } from "@/lib/admin-logic";
 
 describe("parsePriceInput", () => {
   it("treats a blank price as price on request", () => {
@@ -43,5 +43,24 @@ describe("summarizeOrders", () => {
       { status: "cancelled", total: 900 },
     ];
     expect(summarizeOrders(orders)).toEqual({ newOrders: 1, inProgress: 2, completedSales: 2000.5 });
+  });
+});
+
+describe("product photos", () => {
+  const jpg = { type: "image/jpeg", size: 2_000_000, name: "laptop.jpg" };
+  it("accepts JPG, PNG and WebP pictures up to 10 MB", () => {
+    expect(checkPhoto(jpg, 0)).toBeNull();
+    expect(checkPhoto({ ...jpg, type: "image/png" }, 5)).toBeNull();
+  });
+  it("rejects other files, pictures over 10 MB and a seventh photo", () => {
+    expect(checkPhoto({ ...jpg, type: "application/pdf" }, 0)).toMatch(/not a JPG/);
+    expect(checkPhoto({ ...jpg, size: 10 * 1024 * 1024 + 1 }, 0)).toMatch(/larger than 10 MB/);
+    expect(checkPhoto(jpg, 6)).toMatch(/up to 6 photos/);
+  });
+  it("only treats uploaded photos as removable from storage", () => {
+    const path = "11111111-1111-1111-1111-111111111111/22222222-2222-2222-2222-222222222222.webp";
+    expect(photoStoragePath(photoUrl(path))).toBe(path);
+    expect(photoStoragePath("/images/products/hdd.webp")).toBeNull();
+    expect(photoStoragePath("/api/public/photos/../secret.webp")).toBeNull();
   });
 });

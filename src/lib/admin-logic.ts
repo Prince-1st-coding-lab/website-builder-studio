@@ -50,3 +50,28 @@ export function summarizeOrders(orders: readonly { status: string; total: number
   }
   return { newOrders, inProgress, completedSales };
 }
+
+export const PHOTO_BUCKET = "product-photos";
+export const MAX_PHOTOS = 6;
+const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
+/** Uploaded photos are stored as <product id>/<photo id>.webp. */
+export const PHOTO_PATH = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.webp$/;
+const PHOTO_URL_PREFIX = "/api/public/photos/";
+
+/** Site-relative address of an uploaded photo. */
+export const photoUrl = (path: string) => `${PHOTO_URL_PREFIX}${path}`;
+
+/** Storage path behind an uploaded photo's address; null for photos that ship with the site. */
+export function photoStoragePath(url: string): string | null {
+  if (!url.startsWith(PHOTO_URL_PREFIX)) return null;
+  const path = url.slice(PHOTO_URL_PREFIX.length);
+  return PHOTO_PATH.test(path) ? path : null;
+}
+
+/** Staff may add JPG, PNG or WebP pictures of up to 10 MB, and a product holds at most 6 photos. */
+export function checkPhoto(file: { type: string; size: number; name: string }, alreadyAdded: number): string | null {
+  if (alreadyAdded >= MAX_PHOTOS) return `A product can have up to ${MAX_PHOTOS} photos`;
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) return `"${file.name}" is not a JPG, PNG or WebP picture`;
+  if (file.size > MAX_PHOTO_BYTES) return `"${file.name}" is larger than 10 MB`;
+  return null;
+}

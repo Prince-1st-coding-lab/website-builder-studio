@@ -33,6 +33,7 @@ use the editor.
 - Categories, subcategories and products live in the Supabase tables (categories with parent_id, products, product_images, product_specifications); src/lib/catalog.server.ts maps them to the Category tree, the root route loads it once and components read it with useCatalog() from src/lib/use-catalog.ts; why: one load keeps header, pages and cart in sync.
 - Products carry slug, RWF price (null = price on request), availability and kind; services (kind "service") are quoted via WhatsApp, never added to the cart; why: services are priced per job.
 - Product photos are WebP files in public/images/products/<key>.webp and image_url columns store that site-relative path; never use Lovable asset pointers (/__l5e/ URLs); why: the site deploys to Vercel and other hosts where those URLs don't resolve.
+- Photos staff upload go to the private Supabase storage bucket (browser client, admin-only RLS) and are served by the public read-only route src/routes/api/public/photos.$.ts; image_url stores that site-relative route path; why: the workspace blocks public buckets and addresses must work on any host.
 - Vercel: vercel.json sets bun install/build; nitro auto-detects the Vercel preset there; server code needs SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY and SUPABASE_SERVICE_ROLE_KEY set on the host; why: order saving uses the service role.
 
 ## Layout & commerce

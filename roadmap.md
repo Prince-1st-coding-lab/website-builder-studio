@@ -7,4 +7,4 @@
 - [x] Footer "Staff sign-in" link
 - [x] Owner created the admin account (imbugazange1@gmail.com, confirmed, admin role granted)
 - [x] Admin overview page; add, edit and delete products
-- [ ] Product photo upload and category management in the admin (waits on the owner's answer)
+- [x] Product photo upload in the admin (private storage, served through /api/public/photos)
