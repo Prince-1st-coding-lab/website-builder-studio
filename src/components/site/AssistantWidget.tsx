@@ -1,4 +1,4 @@
-import { MessageCircle, Send, Sparkles, X, ShoppingCart, LoaderCircle, RotateCcw } from "lucide-react";
+import { MessageCircle, Send, Sparkles, X, ShoppingCart, LoaderCircle, RotateCcw, Bot } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { quickQuestions } from "@/lib/assistant";
 import { whatsappUrl } from "@/lib/contact";
@@ -23,6 +23,7 @@ type RecommendedProduct = {
 
 export function AssistantWidget() {
   const [open, setOpen] = useState(false);
+  const [showAiHint, setShowAiHint] = useState(true);
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState("");
   const [productContext, setProductContext] = useState<ProductContext | null>(null);
@@ -43,6 +44,7 @@ export function AssistantWidget() {
         setError("");
         setText("Help me understand whether this product is right for me.");
       }
+      setShowAiHint(false);
       setOpen(true);
     };
     window.addEventListener("ipac:open-assistant", openAssistant);
@@ -50,6 +52,10 @@ export function AssistantWidget() {
   }, []);
 
   useEffect(() => { box.current?.scrollTo({ top: box.current.scrollHeight, behavior: "smooth" }); }, [msgs, products, loading]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setShowAiHint(false), 9000);
+    return () => window.clearTimeout(timer);
+  }, []);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
@@ -132,9 +138,28 @@ export function AssistantWidget() {
 
   return (
     <>
-      <div className={cn("fixed right-3 bottom-3 z-50 flex flex-col items-end gap-2.5 sm:right-6 sm:bottom-6", open && "max-sm:hidden")}>
-        {!open && <a href={whatsappUrl()} target="_blank" rel="noopener noreferrer" aria-label="Chat with IPAC on WhatsApp" className="flex size-11 items-center justify-center rounded-full bg-whatsapp sm:size-12 text-primary-foreground shadow-lg transition-transform hover:scale-105"><MessageCircle className="size-6" /></a>}
-        <button type="button" onClick={() => setOpen((value) => !value)} aria-label={open ? "Close IPAC AI Assistant" : "Open IPAC AI Assistant"} aria-expanded={open} className="flex size-12 items-center justify-center rounded-full bg-primary sm:size-14 text-primary-foreground shadow-lg transition-transform hover:scale-105">{open ? <X className="size-6" /> : <Sparkles className="size-6" />}</button>
+      <div className={cn("fixed right-3 bottom-3 z-50 flex flex-col items-end gap-3 sm:right-6 sm:bottom-6", open && "max-sm:hidden")}>
+        {!open && (
+          <>
+            <div className="relative flex flex-col items-end gap-2">
+              {showAiHint && (
+                <button type="button" onClick={() => { setShowAiHint(false); setOpen(true); }} className="animate-in fade-in slide-in-from-bottom-2 rounded-xl border border-primary/20 bg-card px-3.5 py-2.5 text-left shadow-xl duration-500">
+                  <span className="block text-xs font-bold text-foreground">Need help choosing?</span>
+                  <span className="mt-0.5 block text-[11px] text-muted-foreground">Ask IPAC AI · Product advice</span>
+                </button>
+              )}
+              <button type="button" onClick={() => { setShowAiHint(false); setOpen(true); }} aria-label="Open IPAC AI Assistant" aria-expanded={open} className="group relative flex size-16 items-center justify-center rounded-full bg-gradient-to-br from-sky-400 via-primary to-blue-800 text-primary-foreground shadow-[0_8px_28px_-5px_hsl(var(--primary)/0.75)] ring-2 ring-primary/25 transition duration-300 hover:scale-110 hover:shadow-[0_10px_36px_-4px_hsl(var(--primary)/0.9)] sm:size-[72px]">
+                <span className="absolute -inset-2 rounded-full border-2 border-primary/35 animate-ping [animation-duration:2.8s]" />
+                <span className="absolute inset-1 rounded-full border border-white/25" />
+                <Bot className="size-8 drop-shadow-sm sm:size-9" />
+                <Sparkles className="absolute right-3 top-2.5 size-4 text-amber-200 drop-shadow sm:right-3.5 sm:top-3" />
+                <span className="absolute -right-0.5 -top-0.5 size-3 rounded-full border-2 border-background bg-emerald-400" />
+              </button>
+            </div>
+            <a href={whatsappUrl()} target="_blank" rel="noopener noreferrer" aria-label="Chat with IPAC on WhatsApp" className="flex size-11 items-center justify-center rounded-full bg-whatsapp text-primary-foreground shadow-lg transition-transform hover:scale-105 sm:size-12"><MessageCircle className="size-6" /></a>
+          </>
+        )}
+        {open && <button type="button" onClick={() => setOpen(false)} aria-label="Close IPAC AI Assistant" className="flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg"><X className="size-6" /></button>}
       </div>
       {open && (
         <div role="dialog" aria-label="IPAC AI Assistant" className="fixed inset-x-0 bottom-0 z-50 flex h-[min(620px,88dvh)] flex-col overflow-hidden rounded-t-2xl border bg-card shadow-2xl sm:inset-x-auto sm:right-6 sm:bottom-24 sm:h-[min(580px,calc(100dvh-8rem))] sm:w-[390px] sm:rounded-2xl">
