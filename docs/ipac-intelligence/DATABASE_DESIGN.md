@@ -117,8 +117,9 @@ Do not store provider secrets in this table.
 
 ## Required environment
 - `GEMINI_API_KEY` and `GEMINI_MODEL` already exist in Vercel.
-- `SUPABASE_URL` and `IPAC_SESSION_SECRET` have been added to Vercel Preview and Development only.
-- `SUPABASE_SECRET_KEY` is not configured. It must be set as a Sensitive Vercel Preview/Development environment variable before server-only persistence and privileged RPC calls can be implemented and tested.
+- `SUPABASE_URL`, `IPAC_SESSION_SECRET`, and `SUPABASE_SECRET_KEY` are configured in Vercel Preview and Development. The secret key is Sensitive and must remain server-only.
+- The production Supabase project has the additive AI schema deployed. The new AI tables are empty, RLS-enabled, and admin-only for authenticated access.
+- Server-side conversation persistence uses an HttpOnly signed session cookie. Only its SHA-256 hash is stored in `ai_conversations.session_hash`; raw session tokens are never written to the database.
 
 ## Migration and release gate
 - This is a design document only; no SQL migration has been applied.
