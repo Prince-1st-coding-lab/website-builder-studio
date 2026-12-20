@@ -58,8 +58,9 @@ No IPAC Intelligence tables have been added by this branch.
 ## Verification notes
 - First CI run installed dependencies but failed TypeScript at three locations: optional budget capture and two existing admin route-option typings. Those source issues were fixed; a later TypeScript stage passed.
 - Repository-wide ESLint exposed approximately 1,140 pre-existing formatting errors across unrelated files. The CI workflow now runs ESLint on the IPAC-modified TypeScript files with only the legacy Prettier formatting rule disabled; unrelated files are not reformatted.
-- Latest CI run is pending/in progress; its final result has not yet been verified.
-- Vercel preview deployments are generated automatically for feature-branch commits. A preview deployment for commit `8cbdd84ce90156c3e2b1c673c13a8f1fb1fd5b05` reached READY; the newer preview is still building/queued.
+- Latest verified CI run (#30, commit `1811ea2b6f5223045eeeecd3cc24f0b99e92a91a`) passed TypeScript, targeted ESLint, unit tests and production build.
+- Vercel preview deployment for the same commit reached READY. External page retrieval could not access the protected preview, so manual browser interaction and mobile visual QA remain outstanding.
+- Vercel preview deployments are generated automatically for feature-branch commits. Preview for commit `1811ea2b6f5223045eeeecd3cc24f0b99e92a91a` reached READY at `https://ipac-dczs8vcs9-prince-1st-coding-labs-projects.vercel.app`.
 - No local test results are claimed. No Supabase migration has been applied.
 
 ## Acceptance checklist
