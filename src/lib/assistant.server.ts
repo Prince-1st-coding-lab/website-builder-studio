@@ -97,7 +97,7 @@ function toAssistantProduct(product: Product, category: string, subcategory: str
 }
 
 type GeminiPart = { text?: string };
-type GeminiPayload = {
+type AssistantProviderPayload = {
   candidates?: Array<{ content?: { role?: "model" | "user"; parts?: GeminiPart[] } }>;
 };
 
@@ -113,61 +113,6 @@ export function parseProductSearchArgs(args: unknown): { query: string; budget: 
   return { query, budget, category };
 }
 
-async function generateGeminiContent(args: {
-  apiKey: string;
-  model: string;
-  systemInstruction: string;
-  contents: Array<{ role: "user" | "model"; parts: unknown[] }>;
-}, onText?: (chunk: string) => void): Promise<GeminiPayload> {
-  const streaming = typeof onText === "function";
-  const endpoint = streaming ? "streamGenerateContent?alt=sse" : "generateContent";
-  const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(args.model) + ":" + endpoint, {
-    method: "POST",
-    headers: { "content-type": "application/json", "x-goog-api-key": args.apiKey },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: args.systemInstruction }] },
-      contents: args.contents,
-      generationConfig: { maxOutputTokens: 480, temperature: 0.35 },
-    }),
-    signal: AbortSignal.timeout(45_000),
-  });
-  if (!response.ok) {
-    console.error("[ipac-ai] Gemini request failed with status:", response.status);
-    if (response.status === 429) throw new Error("IPAC AI is receiving many requests. Please try again shortly.");
-    if (response.status >= 500) throw new Error("IPAC AI is temporarily unavailable. Please try again or contact IPAC on WhatsApp.");
-    throw new Error("IPAC AI could not process that request. Please try again.");
-  }
-  if (!streaming || !response.body) return await response.json() as GeminiPayload;
-
-  const reader = response.body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = "";
-  let fullText = "";
-  const consumeEvent = (event: string) => {
-    const data = event.split(/\r?\n/).filter((line) => line.startsWith("data:")).map((line) => line.slice(5).trim()).join("");
-    if (!data || data === "[DONE]") return;
-    try {
-      const payload = JSON.parse(data) as GeminiPayload;
-      const chunk = payload.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("") ?? "";
-      if (chunk) { fullText += chunk; onText?.(chunk); }
-    } catch { console.warn("[ipac-ai] Ignored malformed Gemini SSE event."); }
-  };
-  try {
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      buffer += decoder.decode(value, { stream: true });
-      const events = buffer.split(/\r?\n\r?\n/);
-      buffer = events.pop() ?? "";
-      for (const event of events) consumeEvent(event);
-    }
-    buffer += decoder.decode();
-    if (buffer.trim()) consumeEvent(buffer);
-  } finally {
-    reader.releaseLock();
-  }
-  return { candidates: [{ content: { role: "model", parts: [{ text: fullText }] } }] };
-}
 type GroqPayload = { choices?: Array<{ message?: { content?: string }; delta?: { content?: string } }> };
 
 type OpenAICompatiblePayload = { choices?: Array<{ message?: { content?: string }; delta?: { content?: string } }> };
@@ -177,7 +122,7 @@ async function generateDeepSeekContent(args: {
   model: string;
   systemInstruction: string;
   prompt: string;
-}, onText?: (chunk: string) => void): Promise<GeminiPayload> {
+}, onText?: (chunk: string) => void): Promise<AssistantProviderPayload> {
   const streaming = typeof onText === "function";
   const response = await fetch("https://api.deepseek.com/chat/completions", {
     method: "POST",
@@ -214,7 +159,7 @@ async function generateDeepSeekContent(args: {
   let buffer = "";
   let fullText = "";
   const consumeEvent = (event: string) => {
-    const data = event.split(/\\r?\\n/).filter((line) => line.startsWith("data:")).map((line) => line.slice(5).trim()).join("");
+    const data = event.split(/\r?\n/).filter((line) => line.startsWith("data:")).map((line) => line.slice(5).trim()).join("");
     if (!data || data === "[DONE]") return;
     try {
       const payload = JSON.parse(data) as OpenAICompatiblePayload;
@@ -227,7 +172,7 @@ async function generateDeepSeekContent(args: {
       const { value, done } = await reader.read();
       if (done) break;
       buffer += decoder.decode(value, { stream: true });
-      const events = buffer.split(/\\r?\\n\\r?\\n/);
+      const events = buffer.split(/\r?\n\r?\n/);
       buffer = events.pop() ?? "";
       for (const event of events) consumeEvent(event);
     }
@@ -244,7 +189,7 @@ async function generateGroqContent(args: {
   model: string;
   systemInstruction: string;
   prompt: string;
-}, onText?: (chunk: string) => void): Promise<GeminiPayload> {
+}, onText?: (chunk: string) => void): Promise<AssistantProviderPayload> {
   const streaming = typeof onText === "function";
   const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
@@ -304,7 +249,7 @@ async function generateGroqContent(args: {
   return { candidates: [{ content: { role: "model", parts: [{ text: fullText }] } }] };
 }
 
-function extractGeminiText(payload: GeminiPayload): string {
+function extractAssistantText(payload: AssistantProviderPayload): string {
   return payload.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("").trim() ?? "";
 }
 
@@ -383,7 +328,7 @@ export async function askIpacAssistant(input: {
   ].filter(Boolean).join("\n\n");
 
   const generationStartedAt = Date.now();
-  let response: GeminiPayload;
+  let response: AssistantProviderPayload;
   let provider: "groq" | "deepseek" = groqApiKey ? "groq" : "deepseek";
 
   if (groqApiKey) {
@@ -397,7 +342,7 @@ export async function askIpacAssistant(input: {
         prompt: userPrompt,
       }, onText ? (chunk) => { emittedGroqText = true; onText(chunk); } : undefined);
 
-      if (!extractGeminiText(groqResponse)) {
+      if (!extractAssistantText(groqResponse)) {
         throw new Error("Groq returned an empty assistant response.");
       }
       response = groqResponse;
@@ -423,7 +368,7 @@ export async function askIpacAssistant(input: {
       prompt: userPrompt,
     }, onText);
   }
-  const answer = extractGeminiText(response);
+  const answer = extractAssistantText(response);
   console.info("[ipac-ai] assistant generation completed", { provider, durationMs: Date.now() - generationStartedAt, totalDurationMs: Date.now() - requestStartedAt, answerCharacters: answer.length });
   if (!answer) throw new Error("Groq and DeepSeek returned no text. Please try again or contact IPAC on WhatsApp.");
   return { answer, products: matches };}
