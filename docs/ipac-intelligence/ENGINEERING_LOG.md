@@ -1,0 +1,64 @@
+# IPAC Intelligence — Engineering Log
+
+## Current state
+- Phase: 0 complete; Phase 1 discovery and design in progress.
+- Canonical repository: `Prince-1st-coding-lab/website-builder-studio`.
+- Working branch: `feature/ipac-intelligence-platform`.
+- Base: `feature/ipac-ai-assistant` at the verified preview commit `b5af1a14509207e2361912861de258016e7aa382`.
+- Production branch and production deployment have not been modified.
+
+## Verified architecture
+- React 19, TypeScript, Vite, TanStack Start, TanStack Router, TanStack Query.
+- Supabase JS client with generated database types.
+- Existing catalogue server functions query Supabase using the public publishable key and existing RLS.
+- Existing assistant server function calls Gemini server-side using `GEMINI_API_KEY`; model is configurable with `GEMINI_MODEL`.
+- Existing floating assistant is mounted by the root route and excluded from staff routes.
+- Existing admin routes and role checks use the `user_roles` table and `private.is_admin()` RLS helper.
+- Existing quotation flow is `public.submit_quote_request(...)`; it creates one inquiry and one inquiry item, and enforces a per-email rate limit.
+- Existing products, images and specifications are read from the live catalogue; do not duplicate these records.
+
+## Database findings
+Existing public tables include: categories, products, product_images, product_specifications, inquiries, inquiry_items, orders, order_items, order_status_history, profiles, and user_roles.
+Existing database functions include: submit_quote_request, place_order, and order/admin trigger functions.
+RLS policies protect admin-only inquiry/order access; active catalogue rows are publicly readable.
+No IPAC Intelligence tables have been added by this branch.
+
+## Phase 1 decisions
+1. Keep Gemini as the current provider because the deployed branch already uses it and a Gemini environment variable is configured. OpenAI remains an optional provider migration only after confirming an OpenAI credential is available; do not assume one exists.
+2. Do not expose privileged database credentials in the browser.
+3. Conversation persistence, support tickets, tool audit logs, and admin analytics require a server-side privileged access strategy or narrowly scoped database functions. The current Vercel environment inspection showed Gemini variables, but did not verify a Supabase service-role secret. Do not build a public write path that bypasses RLS.
+4. Keep quotation creation on the existing validated database function. Add an idempotency strategy only after reviewing the existing function and deciding on a safe migration.
+5. Do not apply schema changes to the connected Supabase database from this branch until the migration has been reviewed and approved.
+6. No production deployment, DNS, billing, or production data operation is authorized by this work.
+
+## Progress
+### Completed
+- Audited the canonical repository structure, current AI widget and server function, Supabase client, catalogue loader, admin data access, migration history, database columns, RLS policies, quotation function, Vercel project and recent deployments.
+- Created the isolated working branch `feature/ipac-intelligence-platform`.
+
+### Outstanding
+- Inspect full admin route tree and authorization middleware before adding admin modules.
+- Verify the complete environment-variable inventory without revealing values; confirm availability of a server-side Supabase credential and provider key.
+- Design reviewed migrations for conversation/message persistence, support tickets, feedback, usage and audit logs.
+- Implement backend validation, rate limiting, idempotency, persistence and safe tool orchestration.
+- Implement and test product discovery, quote workflow, technical support, language handling and controlled research.
+- Implement admin management modules and analytics.
+- Run typecheck, lint, unit, integration, security and build tests; verify preview deployment.
+- Obtain explicit approval before applying any database migration to the connected Supabase project or promoting to production.
+
+## Acceptance checklist
+- [ ] Product answers use live catalogue records and actual specifications.
+- [ ] Non-product chat does not trigger catalogue lookup.
+- [ ] Product cards and comparison data are traceable to catalogue records.
+- [ ] Quotation requests create correct inquiry and inquiry-item records.
+- [ ] Duplicate quotation requests are safely prevented.
+- [ ] Conversations persist with tenant/session isolation.
+- [ ] Support tickets are created and visible only to authorized staff.
+- [ ] English, Kinyarwanda, French and Swahili responses are verified.
+- [ ] External research is sourced and separated from IPAC catalogue facts.
+- [ ] WhatsApp handover uses the configured business contact.
+- [ ] Admin access is enforced by database-backed roles.
+- [ ] Usage, failures and tool operations are auditable.
+- [ ] Mobile and desktop experience is verified.
+- [ ] CI checks and preview deployment pass.
+- [ ] Production remains unchanged until explicit release approval.
