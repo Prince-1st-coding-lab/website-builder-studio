@@ -28,7 +28,9 @@ function getBudget(messages: AssistantHistoryMessage[]): number | null {
   const text = messages.filter((m) => m.role === "user").slice(-4).map((m) => m.text).join(" ");
   const match = text.match(/(?:budget|under|below|less than|maximum|max|up to|within|rwf|frw)\s*(?:of\s*)?(\d[\d,.]*)\s*(k|m|million|thousand)?/i);
   if (!match) return null;
-  const amount = Number(match[1].replace(/,/g, ""));
+  const amountText = match[1];
+  if (!amountText) return null;
+  const amount = Number(amountText.replace(/,/g, ""));
   if (!Number.isFinite(amount)) return null;
   const unit = match[2]?.toLowerCase();
   return Math.round(amount * (unit === "k" || unit === "thousand" ? 1_000 : unit === "m" || unit === "million" ? 1_000_000 : 1));
