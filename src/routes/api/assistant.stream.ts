@@ -21,7 +21,7 @@ function validate(value: unknown): StreamInput {
   return { messages, productContext };
 }
 
-export const Route = createFileRoute("/api/assistant/stream")({
+export const Route = createFileRoute("/api/assistant/stream" as never)({
   server: {
     handlers: {
       POST: async ({ request }) => {
