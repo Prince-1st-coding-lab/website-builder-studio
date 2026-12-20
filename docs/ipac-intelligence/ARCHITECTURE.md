@@ -4,9 +4,9 @@
 Evolve the existing IPAC assistant into a reliable customer-facing service, product-advisory and sales-assistance platform without replacing the existing website, catalogue, checkout or admin workflows.
 
 ## Current request flow
-`AssistantWidget` → TanStack server function `sendAssistantMessage` → `askIpacAssistant` → optional live catalogue retrieval via `fetchCatalog` → Gemini GenerateContent API → assistant answer and catalogue-backed product cards.
+`AssistantWidget` → TanStack server function `sendAssistantMessage` → `askIpacAssistant` → Gemini GenerateContent API with a single allow-listed `search_products` function declaration when product intent is explicit → validate model arguments → fetch and rank actual catalogue rows only after the model calls the tool → return a function response to Gemini → assistant answer and catalogue-backed product cards.
 
-The catalogue lookup is currently guarded by `shouldLookUpProducts`, so ordinary greetings and general chat should not trigger a product query. Follow-up matching and user intent classification need additional tests to avoid false positives.
+The catalogue lookup is gated by `shouldLookUpProducts` and Gemini's explicit function-call decision. Ordinary greetings, general chat and technical-support requests do not expose the catalogue tool. The server validates the tool name and arguments before executing it; model-generated SQL and arbitrary tool names are never executed. Client-supplied assistant-role history is discarded to prevent forged assistant messages from entering model context.
 
 ## Existing database contract
 - Catalogue source of truth: `categories`, `products`, `product_images`, `product_specifications`.
@@ -18,6 +18,7 @@ The catalogue lookup is currently guarded by `shouldLookUpProducts`, so ordinary
 ## Security boundaries
 - Gemini credentials stay server-side.
 - The browser's Supabase publishable key is public and must remain constrained by RLS.
+- A generated `IPAC_SESSION_SECRET` and `SUPABASE_URL` are configured in Vercel Preview/Development only. The server-only `SUPABASE_SECRET_KEY` is still missing and is required before private AI persistence can be implemented.
 - Customer inquiry details are private and only visible through existing admin policies.
 - AI conversation and support data must not be made publicly readable.
 - Do not allow model-generated SQL or unrestricted database access.
