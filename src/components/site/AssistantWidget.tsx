@@ -1,25 +1,38 @@
-import { MessageCircle, Send, Sparkles, X } from "lucide-react";
+import { MessageCircle, Send, Sparkles, X, ShoppingCart, LoaderCircle } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { assistantReply, quickQuestions } from "@/lib/assistant";
+import { quickQuestions } from "@/lib/assistant";
+import { sendAssistantMessage } from "@/lib/assistant.functions";
 import { whatsappUrl } from "@/lib/contact";
+import { formatRWF, type Product } from "@/lib/catalog";
+import { useCart } from "@/lib/cart";
 import { cn } from "@/lib/utils";
 
 type Msg = { text: string; who: "bot" | "user" };
 type ProductContext = { productName: string; price: number | null; availability: string; description: string; specs: [string, string][] };
+type RecommendedProduct = Pick<Product, "slug" | "name" | "desc" | "details" | "price" | "availability" | "images" | "specs" | "kind"> & {
+  category: string;
+  subcategory: string;
+};
 
 export function AssistantWidget() {
   const [open, setOpen] = useState(false);
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState("");
   const [productContext, setProductContext] = useState<ProductContext | null>(null);
+  const [products, setProducts] = useState<RecommendedProduct[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const box = useRef<HTMLDivElement>(null);
+  const { add } = useCart();
 
   useEffect(() => {
     const openAssistant = (event: Event) => {
       const detail = (event as CustomEvent<ProductContext>).detail;
       if (detail?.productName) {
         setProductContext(detail);
-        setMsgs([{ who: "bot", text: `You're asking about ${detail.productName}. ${detail.price === null ? "Its price is available on request." : `The listed indicative price is RWF ${Math.round(detail.price).toLocaleString("en-US")}.`} Availability is shown as ${detail.availability}. I can help explain the product and its specifications. Final price and stock should be confirmed by IPAC.` }]);
+        setMsgs([{ who: "bot", text: `You're asking about ${detail.productName}. I can explain its specifications and help you decide if it fits your needs.` }]);
+        setProducts([]);
+        setError("");
         setText("Help me understand whether this product is right for me.");
       }
       setOpen(true);
@@ -28,7 +41,7 @@ export function AssistantWidget() {
     return () => window.removeEventListener("ipac:open-assistant", openAssistant);
   }, []);
 
-  useEffect(() => { box.current?.scrollTo({ top: box.current.scrollHeight, behavior: "smooth" }); }, [msgs]);
+  useEffect(() => { box.current?.scrollTo({ top: box.current.scrollHeight, behavior: "smooth" }); }, [msgs, products, loading]);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
@@ -36,39 +49,79 @@ export function AssistantWidget() {
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
-  const ask = (q: string) => {
-    setMsgs((m) => [...m, { text: q, who: "user" }]);
-    window.setTimeout(() => setMsgs((m) => [...m, { text: assistantReply(q, productContext ? { name: productContext.productName, description: productContext.description, specs: productContext.specs } : undefined), who: "bot" }]), 350);
-  };
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    const q = text.trim();
-    if (!q) return;
+  const ask = async (question: string) => {
+    if (loading) return;
+    const next = [...msgs, { text: question, who: "user" as const }];
+    setMsgs(next);
+    setLoading(true);
+    setError("");
     setText("");
-    ask(q);
+    try {
+      const result = await sendAssistantMessage({
+        data: {
+          messages: next.slice(-10).map((message) => ({ role: message.who === "bot" ? "model" as const : "user" as const, text: message.text })),
+          productContext,
+        },
+      });
+      setMsgs((current) => [...current, { text: result.answer, who: "bot" }]);
+      setProducts(result.products);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Something went wrong. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    const question = text.trim();
+    if (question) void ask(question);
   };
 
   return (
     <>
       <div className={cn("fixed right-3 bottom-3 z-50 flex flex-col items-end gap-2.5 sm:right-6 sm:bottom-6", open && "max-sm:hidden")}>
         {!open && <a href={whatsappUrl()} target="_blank" rel="noopener noreferrer" aria-label="Chat with IPAC on WhatsApp" className="flex size-11 items-center justify-center rounded-full bg-whatsapp sm:size-12 text-primary-foreground shadow-lg transition-transform hover:scale-105"><MessageCircle className="size-6" /></a>}
-        <button type="button" onClick={() => setOpen((o) => !o)} aria-label={open ? "Close IPAC AI Assistant" : "Open IPAC AI Assistant"} aria-expanded={open} className="flex size-12 items-center justify-center rounded-full bg-primary sm:size-14 text-primary-foreground shadow-lg transition-transform hover:scale-105">{open ? <X className="size-6" /> : <Sparkles className="size-6" />}</button>
+        <button type="button" onClick={() => setOpen((value) => !value)} aria-label={open ? "Close IPAC AI Assistant" : "Open IPAC AI Assistant"} aria-expanded={open} className="flex size-12 items-center justify-center rounded-full bg-primary sm:size-14 text-primary-foreground shadow-lg transition-transform hover:scale-105">{open ? <X className="size-6" /> : <Sparkles className="size-6" />}</button>
       </div>
       {open && (
-        <div role="dialog" aria-label="IPAC AI Assistant" className="fixed inset-x-0 bottom-0 z-50 flex h-[min(560px,85dvh)] flex-col overflow-hidden rounded-t-2xl border bg-card shadow-2xl sm:inset-x-auto sm:right-6 sm:bottom-24 sm:h-[min(520px,calc(100dvh-8rem))] sm:w-[370px] sm:rounded-2xl">
+        <div role="dialog" aria-label="IPAC AI Assistant" className="fixed inset-x-0 bottom-0 z-50 flex h-[min(620px,88dvh)] flex-col overflow-hidden rounded-t-2xl border bg-card shadow-2xl sm:inset-x-auto sm:right-6 sm:bottom-24 sm:h-[min(580px,calc(100dvh-8rem))] sm:w-[390px] sm:rounded-2xl">
           <div className="flex items-center gap-3 bg-navy px-4 py-3.5 text-primary-foreground">
             <div className="flex size-9 items-center justify-center rounded-full bg-primary-foreground text-primary"><Sparkles className="size-4" /></div>
-            <div className="min-w-0 flex-1"><div className="text-sm font-semibold">IPAC AI Assistant</div><div className="text-xs text-navy-foreground/80">{productContext ? `Discussing: ${productContext.productName}` : "Virtual customer support"}</div></div>
+            <div className="min-w-0 flex-1"><div className="text-sm font-semibold">IPAC AI Assistant</div><div className="text-xs text-navy-foreground/80">{productContext ? `Discussing: ${productContext.productName}` : "Product advice · Customer support"}</div></div>
             <button type="button" onClick={() => setOpen(false)} aria-label="Close chat" className="rounded-md p-1.5 hover:bg-primary-foreground/10"><X className="size-5" /></button>
           </div>
           <div ref={box} className="flex flex-1 flex-col gap-3 overflow-y-auto bg-muted p-4">
-            {!productContext && <><Bubble who="bot">Hello! Welcome to IPAC Technologies. I'm your virtual assistant. How can I help you today?</Bubble><div className="flex flex-wrap gap-2">{quickQuestions.map(([l, q]) => <button key={l} type="button" onClick={() => ask(q)} className="rounded-full border border-input bg-card px-3 py-1.5 text-xs font-medium text-primary hover:bg-accent">{l}</button>)}</div></>}
-            {msgs.map((m, i) => <Bubble key={i} who={m.who}>{m.text}</Bubble>)}
+            {msgs.length === 0 && (
+              <>
+                <Bubble who="bot">Hello! I'm IPAC AI. Tell me what you're looking for, what you'll use it for, or your budget. I can help you compare products from our catalogue.</Bubble>
+                <div className="flex flex-wrap gap-2">{quickQuestions.map(([label, question]) => <button key={label} type="button" disabled={loading} onClick={() => void ask(question)} className="rounded-full border border-input bg-card px-3 py-1.5 text-xs font-medium text-primary hover:bg-accent disabled:opacity-50">{label}</button>)}</div>
+              </>
+            )}
+            {msgs.map((message, index) => <Bubble key={index} who={message.who}>{message.text}</Bubble>)}
+            {loading && <div className="flex items-center gap-2 self-start rounded-2xl bg-card px-3.5 py-2.5 text-xs text-muted-foreground"><LoaderCircle className="size-4 animate-spin" /> Checking the IPAC catalogue…</div>}
+            {!!products.length && <div className="flex flex-col gap-2">
+              <div className="px-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Relevant catalogue items</div>
+              {products.slice(0, 4).map((product) => (
+                <div key={product.slug} className="flex gap-3 rounded-xl border bg-card p-2.5">
+                  {product.images[0] ? <img src={product.images[0]} alt="" loading="lazy" className="size-16 shrink-0 rounded-lg bg-muted object-cover" /> : <div className="flex size-16 shrink-0 items-center justify-center rounded-lg bg-muted"><ShoppingCart className="size-5 text-muted-foreground" /></div>}
+                  <div className="min-w-0 flex-1">
+                    <div className="line-clamp-2 text-sm font-semibold">{product.name}</div>
+                    <div className="mt-0.5 text-xs text-muted-foreground">{product.price === null ? "Price on request" : formatRWF(product.price)} · {product.availability}</div>
+                    <div className="mt-1 flex flex-wrap gap-2">
+                      {product.kind === "product" ? <button type="button" onClick={() => add(product.slug)} className="text-xs font-semibold text-primary hover:underline">Add to cart</button> : <a href={whatsappUrl(`Hello IPAC, I would like a quotation for ${product.name}.`)} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-whatsapp hover:underline">Request quote</a>}
+                      <span className="text-xs text-muted-foreground">{product.category} / {product.subcategory}</span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>}
+            {!!error && <div role="alert" className="rounded-xl border border-destructive/30 bg-card px-3 py-2 text-xs text-destructive">{error}</div>}
             <a href={whatsappUrl(productContext ? `Hello IPAC Technologies, I have a question about ${productContext.productName}.` : undefined)} target="_blank" rel="noopener noreferrer" className="mt-1 self-start text-xs font-semibold text-whatsapp hover:underline">Prefer a person? Continue on WhatsApp →</a>
           </div>
           <form onSubmit={submit} className="flex gap-2 border-t bg-card p-3">
-            <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Ask about this product..." autoComplete="off" aria-label="Message" className="min-w-0 flex-1 rounded-full border border-input px-4 py-2.5 text-sm outline-hidden focus:border-primary" />
-            <button type="submit" aria-label="Send message" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground"><Send className="size-4" /></button>
+            <input value={text} onChange={(event) => setText(event.target.value)} placeholder="Ask about products, prices or specs…" autoComplete="off" aria-label="Message" disabled={loading} className="min-w-0 flex-1 rounded-full border border-input px-4 py-2.5 text-sm outline-hidden focus:border-primary disabled:opacity-60" />
+            <button type="submit" aria-label="Send message" disabled={loading || !text.trim()} className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground disabled:opacity-50"><Send className="size-4" /></button>
           </form>
         </div>
       )}
@@ -77,5 +130,5 @@ export function AssistantWidget() {
 }
 
 function Bubble({ who, children }: { who: Msg["who"]; children: string }) {
-  return <div className={cn("max-w-[88%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed", who === "bot" ? "self-start bg-card text-foreground shadow-xs" : "self-end bg-accent text-accent-foreground")}>{children}</div>;
+  return <div className={cn("max-w-[88%] whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed", who === "bot" ? "self-start bg-card text-foreground shadow-xs" : "self-end bg-accent text-accent-foreground")}>{children}</div>;
 }
