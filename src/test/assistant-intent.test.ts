@@ -1,0 +1,34 @@
+import { describe, expect, it } from "vitest";
+import { shouldLookUpProducts, type AssistantHistoryMessage } from "@/lib/assistant.server";
+
+const user = (text: string): AssistantHistoryMessage => ({ role: "user", text });
+const model = (text: string): AssistantHistoryMessage => ({ role: "model", text });
+
+describe("IPAC assistant catalogue intent", () => {
+  it("does not search just because a product page context exists", () => {
+    const context = { productName: "Dell Latitude", description: "", price: null, availability: "", specs: [] };
+    expect(shouldLookUpProducts([user("Hello, how are you?")], context)).toBe(false);
+    expect(shouldLookUpProducts([user("Thank you")], context)).toBe(false);
+  });
+
+  it("searches when the customer explicitly asks about a product", () => {
+    expect(shouldLookUpProducts([user("Show me laptops under 500,000 RWF")])).toBe(true);
+    expect(shouldLookUpProducts([user("Can you compare these monitors?")])).toBe(true);
+  });
+
+  it("supports clear follow-up questions about the current product", () => {
+    const context = { productName: "Dell Latitude", description: "", price: null, availability: "", specs: [] };
+    expect(shouldLookUpProducts([user("What is its price?")], context)).toBe(true);
+    expect(shouldLookUpProducts([user("Tell me more about it")], context)).toBe(true);
+  });
+
+  it("does not search for unrelated follow-ups after a product request", () => {
+    const history = [user("I need a laptop"), model("What will you use it for?"), user("For school, thanks")];
+    expect(shouldLookUpProducts(history)).toBe(false);
+  });
+
+  it("keeps catalogue follow-ups working after a clear product request", () => {
+    const history = [user("I am looking for a laptop"), model("What is your budget?"), user("Around 500,000 RWF"), user("Which one is better?")];
+    expect(shouldLookUpProducts(history)).toBe(true);
+  });
+});
