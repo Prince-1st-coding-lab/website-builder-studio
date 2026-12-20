@@ -24,6 +24,7 @@ type RecommendedProduct = {
 export function AssistantWidget() {
   const [open, setOpen] = useState(false);
   const [showAiHint, setShowAiHint] = useState(true);
+  const [launcherExpanded, setLauncherExpanded] = useState(true);
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState("");
   const [productContext, setProductContext] = useState<ProductContext | null>(null);
@@ -53,8 +54,20 @@ export function AssistantWidget() {
 
   useEffect(() => { box.current?.scrollTo({ top: box.current.scrollHeight, behavior: "smooth" }); }, [msgs, products, loading]);
   useEffect(() => {
-    const timer = window.setTimeout(() => setShowAiHint(false), 9000);
-    return () => window.clearTimeout(timer);
+    let timer: number | undefined;
+    const collapseAfterLoad = () => {
+      if (timer !== undefined) window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        setLauncherExpanded(false);
+        setShowAiHint(false);
+      }, 5000);
+    };
+    if (document.readyState === "complete") collapseAfterLoad();
+    else window.addEventListener("load", collapseAfterLoad, { once: true });
+    return () => {
+      window.removeEventListener("load", collapseAfterLoad);
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
   }, []);
   useEffect(() => {
     if (!open) return;
@@ -141,16 +154,17 @@ export function AssistantWidget() {
       <div className={cn("fixed right-3 bottom-3 z-50 flex flex-col items-end gap-3 sm:right-6 sm:bottom-6", open && "hidden")}>
         {!open && (
           <>
-            <button type="button" onClick={() => { setShowAiHint(false); setOpen(true); }} aria-label="Open IPAC AI Assistant" aria-expanded={open} className="group flex items-center gap-3 rounded-2xl border border-white/15 bg-[#102e50] px-3.5 py-3 text-left text-white shadow-[0_10px_35px_-12px_rgba(4,20,40,0.8)] ring-1 ring-white/10 transition-all duration-300 hover:-translate-y-1 hover:bg-[#173c65] hover:shadow-[0_14px_38px_-10px_rgba(4,20,40,0.85)]">
-              <span className="relative flex size-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#ffb84d] to-[#f28a20] text-[#102e50] shadow-inner">
+            <button type="button" onClick={() => { setShowAiHint(false); setLauncherExpanded(false); setOpen(true); }} aria-label="Open IPAC AI Assistant" aria-expanded={open} className={cn("group relative flex items-center gap-3 overflow-visible rounded-2xl border border-white/15 bg-[#102e50] text-left text-white shadow-[0_10px_35px_-12px_rgba(4,20,40,0.8)] ring-1 ring-white/10 transition-all duration-500 hover:-translate-y-1 hover:bg-[#173c65] hover:shadow-[0_14px_38px_-10px_rgba(4,20,40,0.85)]", launcherExpanded ? "px-3.5 py-3" : "size-[58px] justify-center p-2.5")}>
+              {launcherExpanded && <><span className="pointer-events-none absolute -inset-2 rounded-[1.35rem] border border-amber-300/70 animate-ping [animation-duration:2.4s]" /><span className="pointer-events-none absolute -inset-1 rounded-[1.25rem] border border-sky-300/40 shadow-[0_0_22px_5px_rgba(96,165,250,0.24)]" /></>}
+              <span className="relative z-10 flex size-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#ffb84d] to-[#f28a20] text-[#102e50] shadow-inner">
                 <Bot className="size-6" />
                 <span className="absolute -right-1 -top-1 size-3 rounded-full border-2 border-[#102e50] bg-emerald-400" />
               </span>
-              <span className="min-w-0">
+              {launcherExpanded && <><span className="relative z-10 min-w-0">
                 <span className="block text-sm font-bold tracking-wide">Ask IPAC AI</span>
                 <span className="mt-0.5 block text-[11px] text-blue-100/80">{showAiHint ? "Find the right tech for you" : "Product advice · Instant help"}</span>
               </span>
-              <Sparkles className="ml-1 size-4 shrink-0 text-amber-300 transition-transform group-hover:rotate-12 group-hover:scale-110" />
+              <Sparkles className="relative z-10 ml-1 size-4 shrink-0 text-amber-300 transition-transform group-hover:rotate-12 group-hover:scale-110" /></>}
             </button>
             <a href={whatsappUrl()} target="_blank" rel="noopener noreferrer" aria-label="Chat with IPAC on WhatsApp" className="flex size-11 items-center justify-center rounded-full bg-whatsapp text-primary-foreground shadow-lg transition-transform hover:scale-105 sm:size-12"><MessageCircle className="size-6" /></a>
           </>
