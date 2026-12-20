@@ -63,13 +63,13 @@ export function shouldLookUpProducts(messages: AssistantHistoryMessage[], produc
 }
 
 function rankProducts(products: AssistantProduct[], query: string, budget: number | null) {
-  const normalizedQuery = query.toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g, "");
+  const normalizedQuery = query.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const words = normalizedQuery.match(/[a-z0-9]{2,}/g) ?? [];
   const stop = new Set(["the", "and", "for", "with", "that", "this", "from", "need", "want", "please", "help", "find", "show", "recommend", "under", "below", "budget", "price"]);
   const terms = [...new Set(words.filter((word) => !stop.has(word)))];
   return products
     .map((product) => {
-      const haystack = [product.name, product.description, product.category, product.subcategory, ...product.specs.flat()].join(" ").toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g, "");
+      const haystack = [product.name, product.description, product.category, product.subcategory, ...product.specs.flat()].join(" ").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
       const score = terms.reduce((total, term) => total + (product.name.toLowerCase().includes(term) ? 5 : haystack.includes(term) ? 2 : 0), product.kind === "product" ? 1 : 0);
       const overBudget = budget !== null && product.price !== null && product.price > budget;
       return { product, score: score + (product.price !== null && budget !== null && product.price <= budget ? 2 : 0), overBudget };
