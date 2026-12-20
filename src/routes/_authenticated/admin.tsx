@@ -59,8 +59,8 @@ function AdminLayout() {
           </Link>
           <p className="mb-2 mt-8 px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Workspace</p>
           <nav aria-label="Admin sections" className="space-y-1">
-            {links.map(({ to, label, icon: Icon, ...options }) => (
-              <Link key={to} to={to} activeOptions={options.exact ? { exact: true } : { includeSearch: false }} className="flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground [&.active]:bg-navy [&.active]:text-primary-foreground">
+            {links.map(({ to, label, icon: Icon }) => (
+              <Link key={to} to={to} activeOptions={to === "/admin" ? { exact: true } : { includeSearch: false }} className="flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground [&.active]:bg-navy [&.active]:text-primary-foreground">
                 <Icon className="size-4" />{label}
               </Link>
             ))}
@@ -82,8 +82,8 @@ function AdminLayout() {
               {signOutButton}
             </div>
             <nav aria-label="Admin sections" className="mt-4 flex gap-1 overflow-x-auto border-t pt-3 lg:hidden">
-              {links.map(({ to, label, icon: Icon, ...options }) => (
-                <Link key={to} to={to} activeOptions={options.exact ? { exact: true } : { includeSearch: false }} className="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg px-3 text-xs font-medium text-muted-foreground hover:bg-muted [&.active]:bg-navy [&.active]:text-primary-foreground">
+              {links.map(({ to, label, icon: Icon }) => (
+                <Link key={to} to={to} activeOptions={to === "/admin" ? { exact: true } : { includeSearch: false }} className="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg px-3 text-xs font-medium text-muted-foreground hover:bg-muted [&.active]:bg-navy [&.active]:text-primary-foreground">
                   <Icon className="size-3.5" />{label}
                 </Link>
               ))}

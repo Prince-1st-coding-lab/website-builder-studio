@@ -22,3 +22,15 @@ cd <repository-name>
 npm i
 npm run dev
 ```
+
+
+## IPAC AI Assistant
+
+The public assistant uses Google's Gemini API from a TanStack Start server function and reads active products from the Supabase catalogue.
+
+Set these server-side environment variables in your local environment and deployment host:
+
+- `GEMINI_API_KEY` — Google AI Studio API key (never expose it with a `VITE_` prefix).
+- `GEMINI_MODEL` — model ID; defaults to `gemini-3.8-flash`.
+
+Copy `.env.example` to `.env` for local development. Keep the key private and configure the same variables in your Vercel project before testing the assistant.
