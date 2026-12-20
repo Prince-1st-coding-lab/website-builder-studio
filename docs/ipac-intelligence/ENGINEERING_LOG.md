@@ -1,7 +1,7 @@
 # IPAC Intelligence — Engineering Log
 
 ## Current state
-- Phase: 0 complete; Phase 1 discovery and design in progress.
+- Phase: 0 complete; Phase 1 foundation in progress.
 - Canonical repository: `Prince-1st-coding-lab/website-builder-studio`.
 - Working branch: `feature/ipac-intelligence-platform`.
 - Base: `feature/ipac-ai-assistant` at the verified preview commit `b5af1a14509207e2361912861de258016e7aa382`.
@@ -35,16 +35,27 @@ No IPAC Intelligence tables have been added by this branch.
 ### Completed
 - Audited the canonical repository structure, current AI widget and server function, Supabase client, catalogue loader, admin data access, migration history, database columns, RLS policies, quotation function, Vercel project and recent deployments.
 - Created the isolated working branch `feature/ipac-intelligence-platform`.
+- Added an explicit assistant-intent test suite covering greetings, product requests, product-page follow-ups, technical-support separation, and Kinyarwanda/French/Swahili product requests.
+- Added a `typecheck` package script and GitHub Actions quality workflow (typecheck, lint, unit tests, production build).
+- Fixed strict TypeScript issues in budget parsing and the existing admin navigation.
+- Opened draft PR #3 against `main`; it remains unmerged.
+- Vercel generated isolated preview deployments for the feature branch; the latest preview is building/queued.
 
 ### Outstanding
 - Inspect full admin route tree and authorization middleware before adding admin modules.
-- Verify the complete environment-variable inventory without revealing values; confirm availability of a server-side Supabase credential and provider key.
+- Verify the complete environment-variable inventory without revealing values; confirm availability of a server-side Supabase credential and provider key. Current Vercel inspection returned `GEMINI_API_KEY` and `GEMINI_MODEL`; no Supabase service-role/secret key was present in the returned inventory.
 - Design reviewed migrations for conversation/message persistence, support tickets, feedback, usage and audit logs.
 - Implement backend validation, rate limiting, idempotency, persistence and safe tool orchestration.
 - Implement and test product discovery, quote workflow, technical support, language handling and controlled research.
 - Implement admin management modules and analytics.
 - Run typecheck, lint, unit, integration, security and build tests; verify preview deployment.
 - Obtain explicit approval before applying any database migration to the connected Supabase project or promoting to production.
+
+## Verification notes
+- First CI run (#1) installed dependencies successfully but failed TypeScript at three locations: optional budget capture and two existing admin route-option typings. Those source issues were fixed on the feature branch.
+- A new pull-request CI run is queued/in progress; its final result has not yet been verified.
+- Vercel preview deployments are generated automatically for feature-branch commits. The latest deployment has not yet been confirmed READY.
+- No local test results are claimed. No Supabase migration has been applied.
 
 ## Acceptance checklist
 - [ ] Product answers use live catalogue records and actual specifications.
