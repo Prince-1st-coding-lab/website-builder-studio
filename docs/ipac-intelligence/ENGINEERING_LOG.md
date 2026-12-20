@@ -1,7 +1,7 @@
 # IPAC Intelligence — Engineering Log
 
 ## Current state
-- Phase: 0 complete; Phase 1 foundation in progress.
+- Phase: 0 complete; Phase 1 foundation and Phase 2 product intelligence in progress.
 - Canonical repository: `Prince-1st-coding-lab/website-builder-studio`.
 - Working branch: `feature/ipac-intelligence-platform`.
 - Base: `feature/ipac-ai-assistant` at the verified preview commit `b5af1a14509207e2361912861de258016e7aa382`.
@@ -37,6 +37,9 @@ No IPAC Intelligence tables have been added by this branch.
 - Audited the canonical repository structure, current AI widget and server function, Supabase client, catalogue loader, admin data access, migration history, database columns, RLS policies, quotation function, Vercel project and recent deployments.
 - Created the isolated working branch `feature/ipac-intelligence-platform`.
 - Added an explicit assistant-intent test suite covering greetings, product requests, product-page follow-ups, technical-support separation, and Kinyarwanda/French/Swahili product requests.
+- Added Gemini function calling with one allow-listed `search_products` tool. The model must request a search, tool arguments are validated, and only then does the server fetch the real catalogue; arbitrary tool names and SQL are never executed.
+- Added multilingual diacritic normalization for catalogue matching.
+- Added product detail links and WhatsApp quotation handoff links to assistant product cards.
 - Hardened assistant context against forged client-supplied model messages: only customer-authored history is passed to Gemini.
 - Added a total conversation payload limit and switched the assistant server function to TanStack's current `.validator()` API.
 - Removed raw provider error-body logging to avoid leaking echoed customer content.
@@ -48,8 +51,8 @@ No IPAC Intelligence tables have been added by this branch.
 ### Outstanding
 - Inspect full admin route tree and authorization middleware before adding admin modules.
 - Verify the complete environment-variable inventory without revealing values; confirm availability of a server-side Supabase credential and provider key. Current Vercel inspection returned `GEMINI_API_KEY` and `GEMINI_MODEL`; no Supabase service-role/secret key was present in the returned inventory.
-- Design reviewed migrations for conversation/message persistence, support tickets, feedback, usage and audit logs.
-- Implement backend validation, rate limiting, idempotency, persistence and safe tool orchestration.
+- Design reviewed migrations for conversation/message persistence, support tickets, feedback, usage and audit logs. A draft data model is documented in `docs/ipac-intelligence/DATABASE_DESIGN.md`.
+- Implement backend validation, distributed rate limiting, idempotency, persistence and safe tool orchestration. Current payload validation and tool allow-list are implemented; durable rate limiting and private persistence remain blocked by the missing server secret and development database branch.
 - Implement and test product discovery, quote workflow, technical support, language handling and controlled research.
 - Implement admin management modules and analytics.
 - Run typecheck, lint, unit, integration, security and build tests; verify preview deployment.
@@ -58,7 +61,7 @@ No IPAC Intelligence tables have been added by this branch.
 ## Verification notes
 - First CI run installed dependencies but failed TypeScript at three locations: optional budget capture and two existing admin route-option typings. Those source issues were fixed; a later TypeScript stage passed.
 - Repository-wide ESLint exposed approximately 1,140 pre-existing formatting errors across unrelated files. The CI workflow now runs ESLint on the IPAC-modified TypeScript files with only the legacy Prettier formatting rule disabled; unrelated files are not reformatted.
-- Latest verified CI run (#30, commit `1811ea2b6f5223045eeeecd3cc24f0b99e92a91a`) passed TypeScript, targeted ESLint, unit tests and production build.
+- Latest verified CI run (commit `40b4d4fe4693d6c3132903e3e947b717b6d09a5e`) passed TypeScript, targeted ESLint, unit tests and production build, including the controlled catalogue tool-calling implementation.
 - Vercel preview deployment for the same commit reached READY. External page retrieval could not access the protected preview, so manual browser interaction and mobile visual QA remain outstanding.
 - Vercel preview deployments are generated automatically for feature-branch commits. Preview for commit `1811ea2b6f5223045eeeecd3cc24f0b99e92a91a` reached READY at `https://ipac-dczs8vcs9-prince-1st-coding-labs-projects.vercel.app`.
 - No local test results are claimed. No Supabase migration has been applied.
