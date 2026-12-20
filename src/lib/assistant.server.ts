@@ -123,7 +123,7 @@ async function generateCloudflareContent(args: {
   let buffer = "";
   let fullText = "";
   const consumeEvent = (event: string) => {
-    const data = event.split(/\\r?\\n/).filter((line) => line.startsWith("data:")).map((line) => line.slice(5).trim()).join("");
+    const data = event.split(/\r?\n/).filter((line) => line.startsWith("data:")).map((line) => line.slice(5).trim()).join("");
     if (!data || data === "[DONE]") return;
     try {
       const payload = JSON.parse(data) as GroqPayload;
@@ -136,7 +136,7 @@ async function generateCloudflareContent(args: {
       const { value, done } = await reader.read();
       if (done) break;
       buffer += decoder.decode(value, { stream: true });
-      const events = buffer.split(/\\r?\\n\\r?\\n/);
+      const events = buffer.split(/\r?\n\r?\n/);
       buffer = events.pop() ?? "";
       for (const event of events) consumeEvent(event);
     }
@@ -328,7 +328,7 @@ export async function askIpacAssistant(input: {
       messages: input.messages,
     }, onText);
   }
-  const answer = extractGeminiText(response);
+  const answer = extractAssistantText(response);
   console.info("[ipac-ai] assistant generation completed", { provider, durationMs: Date.now() - generationStartedAt, totalDurationMs: Date.now() - requestStartedAt, answerCharacters: answer.length });
   if (!answer) throw new Error("IPAC AI providers returned no text. Please try again or contact IPAC on WhatsApp.");
   return { answer, products: matches };}
