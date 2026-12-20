@@ -96,9 +96,9 @@ function toAssistantProduct(product: Product, category: string, subcategory: str
   };
 }
 
-type GeminiPart = { text?: string };
+type AssistantTextPart = { text?: string };
 type AssistantProviderPayload = {
-  candidates?: Array<{ content?: { role?: "model" | "user"; parts?: GeminiPart[] } }>;
+  candidates?: Array<{ content?: { role?: "model" | "user"; parts?: AssistantTextPart[] } }>;
 };
 
 export function parseProductSearchArgs(args: unknown): { query: string; budget: number | null; category: string } | null {
