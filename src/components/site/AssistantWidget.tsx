@@ -149,13 +149,16 @@ export function AssistantWidget() {
             {msgs.map((message, index) => <Bubble key={index} who={message.who}>{message.text}</Bubble>)}
             {loading && <div className="flex items-center gap-2 self-start rounded-2xl bg-card px-3.5 py-2.5 text-xs text-muted-foreground"><LoaderCircle className="size-4 animate-spin" /> Thinking…</div>}
             {!!products.length && <div className="flex flex-col gap-2">
-              <div className="px-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Relevant catalogue items</div>
-              {products.slice(0, 4).map((product) => (
-                <div key={product.slug} className="flex gap-3 rounded-xl border bg-card p-2.5">
+              <div className="flex items-center justify-between px-1"><div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Product matches</div><span className="text-[11px] text-muted-foreground">{products.length} found</span></div>
+              {products.slice(0, 4).map((product, index) => (
+                <div key={product.slug} className={cn("flex gap-3 rounded-xl border bg-card p-2.5", index === 0 && "border-primary/40 ring-1 ring-primary/10")}>
                   {product.image ? <img src={product.image} alt="" loading="lazy" className="size-16 shrink-0 rounded-lg bg-muted object-cover" /> : <div className="flex size-16 shrink-0 items-center justify-center rounded-lg bg-muted"><ShoppingCart className="size-5 text-muted-foreground" /></div>}
                   <div className="min-w-0 flex-1">
+                    <div className="mb-1 flex items-center gap-1.5">{index === 0 ? <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">Best match</span> : <span className="text-[10px] font-medium text-muted-foreground">Alternative</span>}</div>
                     <div className="line-clamp-2 text-sm font-semibold">{product.name}</div>
-                    <div className="mt-0.5 text-xs text-muted-foreground">{product.price === null ? "Price on request" : formatRWF(product.price)} · {product.availability}</div>
+                    <div className="mt-0.5 text-xs font-semibold text-foreground">{product.price === null ? "Price on request" : formatRWF(product.price)}</div>
+                    <div className="mt-0.5 text-[11px] text-muted-foreground">{product.availability} · {product.category} / {product.subcategory}</div>
+                    {product.description && <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">{product.description}</p>}
                     <div className="mt-1 flex flex-wrap gap-2">
                       {product.kind === "product" ? (
                         <>
@@ -166,7 +169,6 @@ export function AssistantWidget() {
                       ) : (
                         <a href={whatsappUrl(`Hello IPAC, I would like a quotation for ${product.name}.`)} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-whatsapp hover:underline">Request quote</a>
                       )}
-                      <span className="text-xs text-muted-foreground">{product.category} / {product.subcategory}</span>
                     </div>
                   </div>
                 </div>
@@ -186,5 +188,35 @@ export function AssistantWidget() {
 }
 
 function Bubble({ who, children }: { who: Msg["who"]; children: string }) {
-  return <div className={cn("max-w-[88%] whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed", who === "bot" ? "self-start bg-card text-foreground shadow-xs" : "self-end bg-accent text-accent-foreground")}>{children}</div>;
+  return (
+    <div className={cn("max-w-[90%] rounded-2xl px-3.5 py-3 text-sm leading-relaxed", who === "bot" ? "self-start bg-card text-foreground shadow-xs" : "self-end whitespace-pre-wrap bg-accent text-accent-foreground")}>
+      {who === "bot" ? <FormattedMessage text={children} /> : children}
+    </div>
+  );
+}
+
+function FormattedMessage({ text }: { text: string }) {
+  const inline = (value: string, key: string) => value.split(/(\\*\\*[^*]+\\*\\*|\\*[^*]+\\*)/g).map((part, index) => {
+    if (part.startsWith("**") && part.endsWith("**")) return <strong key={key + index} className="font-semibold">{part.slice(2, -2)}</strong>;
+    if (part.startsWith("*") && part.endsWith("*")) return <em key={key + index}>{part.slice(1, -1)}</em>;
+    return <span key={key + index}>{part}</span>;
+  });
+  const lines = text.split(/\\r?\\n/);
+  const blocks: Array<{ type: "paragraph" | "list"; lines: string[] }> = [];
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line) continue;
+    const isList = /^[-•*]\\s+/.test(line) || /^\\d+[.)]\\s+/.test(line);
+    const last = blocks.at(-1);
+    if (isList) {
+      if (last?.type === "list") last.lines.push(line.replace(/^([-•*]\\s+|\\d+[.)]\\s+)/, ""));
+      else blocks.push({ type: "list", lines: [line.replace(/^([-•*]\\s+|\\d+[.)]\\s+)/, "")] });
+    } else if (last?.type === "paragraph") last.lines.push(line);
+    else blocks.push({ type: "paragraph", lines: [line] });
+  }
+  return <div className="space-y-2.5">{blocks.map((block, index) => block.type === "list" ? (
+    <ul key={index} className="list-disc space-y-1 pl-5">{block.lines.map((line, item) => <li key={item}>{inline(line, index + "-" + item)}</li>)}</ul>
+  ) : (
+    <p key={index}>{block.lines.map((line, item) => <span key={item}>{item > 0 && " "}{inline(line, index + "-" + item)}</span>)}</p>
+  ))}</div>;
 }
