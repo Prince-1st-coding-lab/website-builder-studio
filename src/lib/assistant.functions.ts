@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { askIpacAssistant, type AssistantHistoryMessage, type AssistantProductContext } from "./assistant.server";
+import { persistAssistantTurn } from "./assistant.persistence.server";
 
 type Input = {
   messages: AssistantHistoryMessage[];
@@ -49,4 +50,16 @@ function validateInput(input: unknown): Input {
 
 export const sendAssistantMessage = createServerFn({ method: "POST" })
   .validator(validateInput)
-  .handler(async ({ data }) => askIpacAssistant(data));
+  .handler(async ({ data }) => {
+    const result = await askIpacAssistant(data);
+    const latestUserMessage = [...data.messages].reverse().find((message) => message.role === "user");
+    if (latestUserMessage) {
+      try {
+        await persistAssistantTurn({ userText: latestUserMessage.text, assistantText: result.answer });
+      } catch (error) {
+        // Conversation storage is best-effort: a database issue must not break customer support.
+        console.error("[ipac-ai] conversation persistence failed:", error instanceof Error ? error.message : "unknown error");
+      }
+    }
+    return result;
+  });
