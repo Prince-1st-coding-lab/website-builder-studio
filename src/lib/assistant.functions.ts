@@ -41,9 +41,12 @@ function validateInput(input: unknown): Input {
     };
   }
 
+  const totalCharacters = messages.reduce((total, message) => total + message.text.length, 0);
+  if (totalCharacters > 8_000) throw new Error("Please shorten the conversation and try again.");
+
   return { messages, productContext };
 }
 
 export const sendAssistantMessage = createServerFn({ method: "POST" })
-  .inputValidator(validateInput)
+  .validator(validateInput)
   .handler(async ({ data }) => askIpacAssistant(data));
