@@ -21,6 +21,12 @@ describe("IPAC assistant catalogue intent", () => {
     expect(shouldLookUpProducts([user("My laptop is not working")])).toBe(false);
   });
 
+  it("keeps multilingual technical-support requests out of catalogue search", () => {
+    expect(shouldLookUpProducts([user("Nshaka ubufasha kuri laptop")])).toBe(false);
+    expect(shouldLookUpProducts([user("Mon ordinateur ne fonctionne pas")])).toBe(false);
+    expect(shouldLookUpProducts([user("Laptop yangu haifanyi kazi")])).toBe(false);
+  });
+
   it("recognizes product requests in Kinyarwanda, French and Swahili", () => {
     expect(shouldLookUpProducts([user("Nshaka mudasobwa")])).toBe(true);
     expect(shouldLookUpProducts([user("Je cherche un ordinateur portable")])).toBe(true);
