@@ -117,8 +117,10 @@ async function generateGeminiContent(args: {
   model: string;
   systemInstruction: string;
   contents: Array<{ role: "user" | "model"; parts: unknown[] }>;
-}): Promise<GeminiPayload> {
-  const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(args.model) + ":generateContent", {
+}, onText?: (chunk: string) => void): Promise<GeminiPayload> {
+  const streaming = typeof onText === "function";
+  const endpoint = streaming ? "streamGenerateContent?alt=sse" : "generateContent";
+  const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(args.model) + ":" + endpoint, {
     method: "POST",
     headers: { "content-type": "application/json", "x-goog-api-key": args.apiKey },
     body: JSON.stringify({
@@ -126,18 +128,42 @@ async function generateGeminiContent(args: {
       contents: args.contents,
       generationConfig: { maxOutputTokens: 480, temperature: 0.35 },
     }),
-    signal: AbortSignal.timeout(18_000),
+    signal: AbortSignal.timeout(45_000),
   });
-
   if (!response.ok) {
     console.error("[ipac-ai] Gemini request failed with status:", response.status);
     if (response.status === 429) throw new Error("IPAC AI is receiving many requests. Please try again shortly.");
     if (response.status >= 500) throw new Error("IPAC AI is temporarily unavailable. Please try again or contact IPAC on WhatsApp.");
     throw new Error("IPAC AI could not process that request. Please try again.");
   }
-  return await response.json() as GeminiPayload;
-}
+  if (!streaming || !response.body) return await response.json() as GeminiPayload;
 
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let fullText = "";
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const events = buffer.split("\n\n");
+      buffer = events.pop() ?? "";
+      for (const event of events) {
+        const data = event.split("\n").filter((line) => line.startsWith("data:")).map((line) => line.slice(5).trim()).join("");
+        if (!data || data === "[DONE]") continue;
+        try {
+          const payload = JSON.parse(data) as GeminiPayload;
+          const chunk = payload.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("") ?? "";
+          if (chunk) { fullText += chunk; onText?.(chunk); }
+        } catch { /* Ignore incomplete or non-content SSE frames. */ }
+      }
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  return { candidates: [{ content: { role: "model", parts: [{ text: fullText }] } }] };
+}
 function extractGeminiText(payload: GeminiPayload): string {
   return payload.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("").trim() ?? "";
 }
@@ -145,7 +171,7 @@ function extractGeminiText(payload: GeminiPayload): string {
 export async function askIpacAssistant(input: {
   messages: AssistantHistoryMessage[];
   productContext?: AssistantProductContext | null;
-}) {
+}, onText?: (chunk: string) => void) {
   const apiKey = process.env["GEMINI_API_KEY"];
   if (!apiKey) throw new Error("IPAC AI is not configured yet. Please contact the store team.");
 
@@ -211,7 +237,7 @@ export async function askIpacAssistant(input: {
     model,
     systemInstruction,
     contents: [{ role: "user", parts: [{ text: userPrompt }] }],
-  });
+  }, onText);
   const answer = extractGeminiText(response);
   if (!answer) throw new Error("IPAC AI returned an empty response. Please try again.");
   return { answer, products: matches };}
