@@ -34,18 +34,21 @@ function getBudget(messages: AssistantHistoryMessage[]): number | null {
   return Math.round(amount * (unit === "k" || unit === "thousand" ? 1_000 : unit === "m" || unit === "million" ? 1_000_000 : 1));
 }
 
-function shouldLookUpProducts(messages: AssistantHistoryMessage[], productContext?: AssistantProductContext | null) {
-  if (productContext?.productName) return true;
+export function shouldLookUpProducts(messages: AssistantHistoryMessage[], productContext?: AssistantProductContext | null) {
   const userMessages = messages.filter((message) => message.role === "user");
   const latest = userMessages.at(-1)?.text ?? "";
   const productTerms = /\b(laptop|notebook|computer|desktop|pc|phone|smartphone|iphone|android|tablet|ipad|printer|monitor|screen|keyboard|mouse|router|ssd|hard ?drive|ram|processor|charger|headphone|earphone|speaker|camera|projector|accessor(?:y|ies)|software|service|product)\b/i;
-  const shoppingIntent = /\b(show|find|search|recommend|suggest|compare|which|price|cost|available|availability|in stock|buy|purchase|looking for|need|want|help me choose|options|catalogue|catalog|how much)\b/i;
+  const shoppingIntent = /\b(show|find|search|recommend|suggest|compare|which|price|cost|available|availability|in stock|buy|purchase|looking for|need|want|help me choose|options|catalogue|catalog|how much|tell me about|details|specifications)\b/i;
   if (productTerms.test(latest) && shoppingIntent.test(latest)) return true;
 
-  // Allow natural follow-ups to an actual product request, without treating every
-  // later message (such as "thanks" or a greeting) as another catalogue search.
-  const followUp = /\b(compare|which one|what about|tell me more|more details|specifications|specs|is it|does it|those|these|the options|the products|another option|cheaper|better|available|in stock|price)\b/i;
-  const previousProductRequest = userMessages.slice(0, -1).some((message) =>
+  // Product-page context is not itself a request to search. It only resolves
+  // short follow-ups that clearly refer to the product currently being viewed.
+  const followUp = /\b(compare|which one|what about|tell me more|more details|specifications|specs|is it|does it|those|these|the options|the products|another option|cheaper|better|available|in stock|price|cost|warranty|features)\b/i;
+  if (productContext?.productName && followUp.test(latest)) return true;
+
+  // Allow natural follow-ups to a previous explicit catalogue request, but do not
+  // keep querying after unrelated chat, greetings, thanks or support questions.
+  const previousProductRequest = userMessages.slice(-6, -1).some((message) =>
     productTerms.test(message.text) && shoppingIntent.test(message.text),
   );
   return followUp.test(latest) && previousProductRequest;
@@ -137,7 +140,7 @@ export async function askIpacAssistant(input: {
 
   const userPrompt = [
     `LATEST CUSTOMER MESSAGE: ${lastUserMessage}`,
-    input.productContext?.productName ? `CURRENT PRODUCT TO LOOK UP: ${input.productContext.productName}` : "",
+    wantsProducts && input.productContext?.productName ? `CURRENT PRODUCT CONTEXT: ${input.productContext.productName}` : "",
     `PRODUCT LOOKUP REQUESTED: ${wantsProducts ? "Yes" : "No"}`,
     wantsProducts ? `LIVE CATALOGUE MATCHES (authoritative product data): ${JSON.stringify(productData)}` : "No catalogue lookup was requested. Respond conversationally without recommending products.",
     "Respond to the latest customer message while considering the conversation history.",
