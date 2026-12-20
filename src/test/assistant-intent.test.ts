@@ -16,6 +16,12 @@ describe("IPAC assistant catalogue intent", () => {
     expect(shouldLookUpProducts([user("Can you compare these monitors?")])).toBe(true);
   });
 
+  it("recognizes product requests in Kinyarwanda, French and Swahili", () => {
+    expect(shouldLookUpProducts([user("Nshaka mudasobwa")])).toBe(true);
+    expect(shouldLookUpProducts([user("Je cherche un ordinateur portable")])).toBe(true);
+    expect(shouldLookUpProducts([user("Natafuta laptop")])).toBe(true);
+  });
+
   it("supports clear follow-up questions about the current product", () => {
     const context = { productName: "Dell Latitude", description: "", price: null, availability: "", specs: [] };
     expect(shouldLookUpProducts([user("What is its price?")], context)).toBe(true);
