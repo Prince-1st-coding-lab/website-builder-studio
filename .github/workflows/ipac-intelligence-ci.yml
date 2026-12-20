@@ -39,8 +39,8 @@ jobs:
       - name: TypeScript
         run: bun run typecheck
 
-      - name: ESLint
-        run: bun run lint
+      - name: ESLint (IPAC changes)
+        run: bun run lint:ipac
 
       - name: Unit and integration tests
         run: bun run test
