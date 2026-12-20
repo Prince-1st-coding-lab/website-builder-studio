@@ -119,7 +119,15 @@ export function AssistantWidget() {
                     <div className="line-clamp-2 text-sm font-semibold">{product.name}</div>
                     <div className="mt-0.5 text-xs text-muted-foreground">{product.price === null ? "Price on request" : formatRWF(product.price)} · {product.availability}</div>
                     <div className="mt-1 flex flex-wrap gap-2">
-                      {product.kind === "product" ? <button type="button" onClick={() => add(product.slug)} className="text-xs font-semibold text-primary hover:underline">Add to cart</button> : <a href={whatsappUrl(`Hello IPAC, I would like a quotation for ${product.name}.`)} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-whatsapp hover:underline">Request quote</a>}
+                      {product.kind === "product" ? (
+                        <>
+                          <button type="button" onClick={() => add(product.slug)} className="text-xs font-semibold text-primary hover:underline">Add to cart</button>
+                          <a href={`/products/${encodeURIComponent(product.slug)}`} className="text-xs font-semibold text-primary hover:underline">View details</a>
+                          <a href={whatsappUrl(`Hello IPAC, please prepare a quotation for ${product.name}.`)} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-whatsapp hover:underline">Request quote</a>
+                        </>
+                      ) : (
+                        <a href={whatsappUrl(`Hello IPAC, I would like a quotation for ${product.name}.`)} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-whatsapp hover:underline">Request quote</a>
+                      )}
                       <span className="text-xs text-muted-foreground">{product.category} / {product.subcategory}</span>
                     </div>
                   </div>
