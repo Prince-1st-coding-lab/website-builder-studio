@@ -128,7 +128,7 @@ export async function askIpacAssistant(input: {
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: systemInstruction }] },
       contents: [
-        ...input.messages.slice(-10).map((message) => ({ role: message.role, parts: [{ text: message.text }] })),
+        ...input.messages.slice(-11, -1).map((message) => ({ role: message.role, parts: [{ text: message.text }] })),
         { role: "user", parts: [{ text: userPrompt }] },
       ],
       generationConfig: { maxOutputTokens: 700 },
