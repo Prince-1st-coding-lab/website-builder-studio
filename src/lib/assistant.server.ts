@@ -45,7 +45,7 @@ function rankProducts(products: AssistantProduct[], query: string, budget: numbe
       const overBudget = budget !== null && product.price !== null && product.price > budget;
       return { product, score: score + (product.price !== null && budget !== null && product.price <= budget ? 2 : 0), overBudget };
     })
-    .filter((item) => !item.overBudget)
+    .filter((item) => !item.overBudget && (terms.length === 0 || item.score >= 2))
     .sort((a, b) => b.score - a.score || (a.product.price ?? Number.MAX_SAFE_INTEGER) - (b.product.price ?? Number.MAX_SAFE_INTEGER))
     .slice(0, 8)
     .map(({ product }) => product);
@@ -122,9 +122,9 @@ export async function askIpacAssistant(input: {
   ].filter(Boolean).join("\n\n");
 
   const model = process.env["GEMINI_MODEL"] || DEFAULT_MODEL;
-  const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+  const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: systemInstruction }] },
       contents: [
