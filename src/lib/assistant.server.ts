@@ -316,7 +316,7 @@ export async function askIpacAssistant(input: {
         url: cloudflareAiUrl,
         secret: cloudflareAiSecret,
         systemInstruction,
-        messages: input.messages,
+        messages: [{ role: "user", text: userPrompt }],
       }, onText);
       provider = "cloudflare";
     }
