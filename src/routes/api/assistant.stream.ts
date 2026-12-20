@@ -31,20 +31,35 @@ export const Route = createFileRoute("/api/assistant/stream")({
         const encoder = new TextEncoder();
         const stream = new ReadableStream<Uint8Array>({
           start(controller) {
+            const startedAt = Date.now();
             const send = (payload: unknown) => controller.enqueue(encoder.encode("data: " + JSON.stringify(payload) + "\n\n"));
+            const heartbeat = setInterval(() => {
+              try { controller.enqueue(encoder.encode(": keep-alive\\n\\n")); }
+              catch { clearInterval(heartbeat); }
+            }, 10_000);
             void (async () => {
               try {
                 send({ type: "status", message: "Preparing your answer…" });
                 const result = await askIpacAssistant(input, (chunk) => send({ type: "token", text: chunk }));
                 const latestUser = [...input.messages].reverse().find((message) => message.role === "user");
                 if (latestUser) {
-                  try { await persistAssistantTurn({ userText: latestUser.text, assistantText: result.answer }); }
-                  catch (error) { console.error("[ipac-ai] conversation persistence failed:", error instanceof Error ? error.message : "unknown error"); }
+                  const persistenceStartedAt = Date.now();
+                  try {
+                    await persistAssistantTurn({ userText: latestUser.text, assistantText: result.answer });
+                    console.info("[ipac-ai] persistence completed", { durationMs: Date.now() - persistenceStartedAt });
+                  } catch (error) {
+                    console.error("[ipac-ai] conversation persistence failed:", { durationMs: Date.now() - persistenceStartedAt, message: error instanceof Error ? error.message : "unknown error" });
+                  }
                 }
+                console.info("[ipac-ai] request completed", { totalDurationMs: Date.now() - startedAt });
                 send({ type: "done", products: result.products });
               } catch (error) {
+                console.error("[ipac-ai] request failed", { totalDurationMs: Date.now() - startedAt, message: error instanceof Error ? error.message : "unknown error" });
                 send({ type: "error", message: error instanceof Error ? error.message : "IPAC AI could not complete that request." });
-              } finally { controller.close(); }
+              } finally {
+                clearInterval(heartbeat);
+                controller.close();
+              }
             })();
           },
         });
