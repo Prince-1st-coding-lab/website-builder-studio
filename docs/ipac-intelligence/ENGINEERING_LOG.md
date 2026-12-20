@@ -12,6 +12,7 @@
 - Supabase JS client with generated database types.
 - Existing catalogue server functions query Supabase using the public publishable key and existing RLS.
 - Existing assistant server function calls Gemini server-side using `GEMINI_API_KEY`; model is configurable with `GEMINI_MODEL`.
+- The checked-in `.env` file contains only the Supabase project URL and publishable keys; no server secret was present in the inspected file. It should be removed from version control only after safe Vercel environment configuration is confirmed.
 - Existing floating assistant is mounted by the root route and excluded from staff routes.
 - Existing admin routes and role checks use the `user_roles` table and `private.is_admin()` RLS helper.
 - Existing quotation flow is `public.submit_quote_request(...)`; it creates one inquiry and one inquiry item, and enforces a per-email rate limit.
@@ -36,6 +37,9 @@ No IPAC Intelligence tables have been added by this branch.
 - Audited the canonical repository structure, current AI widget and server function, Supabase client, catalogue loader, admin data access, migration history, database columns, RLS policies, quotation function, Vercel project and recent deployments.
 - Created the isolated working branch `feature/ipac-intelligence-platform`.
 - Added an explicit assistant-intent test suite covering greetings, product requests, product-page follow-ups, technical-support separation, and Kinyarwanda/French/Swahili product requests.
+- Hardened assistant context against forged client-supplied model messages: only customer-authored history is passed to Gemini.
+- Added a total conversation payload limit and switched the assistant server function to TanStack's current `.validator()` API.
+- Removed raw provider error-body logging to avoid leaking echoed customer content.
 - Added a `typecheck` package script and GitHub Actions quality workflow (typecheck, lint, unit tests, production build).
 - Fixed strict TypeScript issues in budget parsing and the existing admin navigation.
 - Opened draft PR #3 against `main`; it remains unmerged.
@@ -52,9 +56,10 @@ No IPAC Intelligence tables have been added by this branch.
 - Obtain explicit approval before applying any database migration to the connected Supabase project or promoting to production.
 
 ## Verification notes
-- First CI run (#1) installed dependencies successfully but failed TypeScript at three locations: optional budget capture and two existing admin route-option typings. Those source issues were fixed on the feature branch.
-- A new pull-request CI run is queued/in progress; its final result has not yet been verified.
-- Vercel preview deployments are generated automatically for feature-branch commits. The latest deployment has not yet been confirmed READY.
+- First CI run installed dependencies but failed TypeScript at three locations: optional budget capture and two existing admin route-option typings. Those source issues were fixed; a later TypeScript stage passed.
+- Repository-wide ESLint exposed approximately 1,140 pre-existing formatting errors across unrelated files. The CI workflow now runs ESLint on the IPAC-modified TypeScript files with only the legacy Prettier formatting rule disabled; unrelated files are not reformatted.
+- Latest CI run is pending/in progress; its final result has not yet been verified.
+- Vercel preview deployments are generated automatically for feature-branch commits. A preview deployment for commit `8cbdd84ce90156c3e2b1c673c13a8f1fb1fd5b05` reached READY; the newer preview is still building/queued.
 - No local test results are claimed. No Supabase migration has been applied.
 
 ## Acceptance checklist
