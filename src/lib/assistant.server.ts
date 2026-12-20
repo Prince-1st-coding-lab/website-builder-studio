@@ -209,7 +209,7 @@ async function generateGroqContent(args: {
   let buffer = "";
   let fullText = "";
   const consumeEvent = (event: string) => {
-    const data = event.split(/\\r?\\n/).filter((line) => line.startsWith("data:")).map((line) => line.slice(5).trim()).join("");
+    const data = event.split(/\r?\n/).filter((line) => line.startsWith("data:")).map((line) => line.slice(5).trim()).join("");
     if (!data || data === "[DONE]") return;
     try {
       const payload = JSON.parse(data) as GroqPayload;
@@ -222,7 +222,7 @@ async function generateGroqContent(args: {
       const { value, done } = await reader.read();
       if (done) break;
       buffer += decoder.decode(value, { stream: true });
-      const events = buffer.split(/\\r?\\n\\r?\\n/);
+      const events = buffer.split(/\r?\n\r?\n/);
       buffer = events.pop() ?? "";
       for (const event of events) consumeEvent(event);
     }
