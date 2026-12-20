@@ -328,7 +328,7 @@ export async function askIpacAssistant(input: {
         apiKey: geminiApiKey,
         model: DEFAULT_MODEL,
         systemInstruction,
-        contents: [{ role: "user", parts: [{ text: userPrompt }] },
+        contents: [{ role: "user", parts: [{ text: userPrompt }] }],
       }, onText);
     }
   } else {
