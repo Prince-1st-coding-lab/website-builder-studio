@@ -318,32 +318,43 @@ export async function askIpacAssistant(input: {
     let emittedGroqText = false;
     console.info("[ipac-ai] Groq generation started", { productLookup: productToolAvailable, model: process.env["GROQ_MODEL"] || "openai/gpt-oss-120b" });
     try {
-      response = await generateGroqContent({
+      const groqResponse = await generateGroqContent({
         apiKey: groqApiKey,
         model: process.env["GROQ_MODEL"] || "openai/gpt-oss-120b",
         systemInstruction,
         prompt: userPrompt,
       }, onText ? (chunk) => { emittedGroqText = true; onText(chunk); } : undefined);
+
+      // A successful HTTP/SSE response can still contain no assistant text.
+      // Treat that as a provider failure so Gemini can take over before the
+      // client receives a terminal empty-response error.
+      if (!extractGeminiText(groqResponse)) {
+        throw new Error("Groq returned an empty assistant response.");
+      }
+      response = groqResponse;
       provider = "groq";
     } catch (error) {
       if (emittedGroqText || !geminiApiKey) throw error;
-      console.warn("[ipac-ai] Groq failed before streaming; falling back to Gemini.");
+      console.warn("[ipac-ai] Groq failed or returned no text; falling back to Gemini.", {
+        reason: error instanceof Error ? error.message : "unknown provider error",
+      });
       response = await generateGeminiContent({
         apiKey: geminiApiKey,
-        model: DEFAULT_MODEL,
+        model: process.env["GEMINI_MODEL"] || DEFAULT_MODEL,
         systemInstruction,
         contents: [{ role: "user", parts: [{ text: userPrompt }] }],
       }, onText);
+      provider = "gemini";
     }
   } else {
     response = await generateGeminiContent({
       apiKey: geminiApiKey!,
-      model: DEFAULT_MODEL,
+      model: process.env["GEMINI_MODEL"] || DEFAULT_MODEL,
       systemInstruction,
       contents: [{ role: "user", parts: [{ text: userPrompt }] }],
     }, onText);
   }
   const answer = extractGeminiText(response);
   console.info("[ipac-ai] assistant generation completed", { provider, durationMs: Date.now() - generationStartedAt, totalDurationMs: Date.now() - requestStartedAt, answerCharacters: answer.length });
-  if (!answer) throw new Error("IPAC AI returned an empty response. Please try again.");
+  if (!answer) throw new Error("IPAC AI providers returned no text. Please try again or contact IPAC on WhatsApp.");
   return { answer, products: matches };}
