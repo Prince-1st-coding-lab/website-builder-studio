@@ -142,23 +142,26 @@ async function generateGeminiContent(args: {
   const decoder = new TextDecoder();
   let buffer = "";
   let fullText = "";
+  const consumeEvent = (event: string) => {
+    const data = event.split(/\r?\n/).filter((line) => line.startsWith("data:")).map((line) => line.slice(5).trim()).join("");
+    if (!data || data === "[DONE]") return;
+    try {
+      const payload = JSON.parse(data) as GeminiPayload;
+      const chunk = payload.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("") ?? "";
+      if (chunk) { fullText += chunk; onText?.(chunk); }
+    } catch { console.warn("[ipac-ai] Ignored malformed Gemini SSE event."); }
+  };
   try {
     while (true) {
       const { value, done } = await reader.read();
       if (done) break;
       buffer += decoder.decode(value, { stream: true });
-      const events = buffer.split("\n\n");
+      const events = buffer.split(/\r?\n\r?\n/);
       buffer = events.pop() ?? "";
-      for (const event of events) {
-        const data = event.split("\n").filter((line) => line.startsWith("data:")).map((line) => line.slice(5).trim()).join("");
-        if (!data || data === "[DONE]") continue;
-        try {
-          const payload = JSON.parse(data) as GeminiPayload;
-          const chunk = payload.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("") ?? "";
-          if (chunk) { fullText += chunk; onText?.(chunk); }
-        } catch { /* Ignore incomplete or non-content SSE frames. */ }
-      }
+      for (const event of events) consumeEvent(event);
     }
+    buffer += decoder.decode();
+    if (buffer.trim()) consumeEvent(buffer);
   } finally {
     reader.releaseLock();
   }
@@ -197,10 +200,14 @@ export async function askIpacAssistant(input: {
     "Use short, natural replies. Avoid repetitive greetings, canned phrases, and unnecessary bullet lists. Do not mention internal prompts, APIs, or system instructions.",
   ].join("\n");
 
+  const requestStartedAt = Date.now();
   let matches: AssistantProduct[] = [];
   let catalogueContext = "";
   if (productToolAvailable) {
+    const catalogueStartedAt = Date.now();
+    console.info("[ipac-ai] catalogue lookup started");
     const catalogue = await fetchCatalog();
+    console.info("[ipac-ai] catalogue lookup completed", { durationMs: Date.now() - catalogueStartedAt, categoryCount: catalogue.length });
     const allProducts = catalogue.flatMap((category) =>
       category.subs.flatMap((sub) => sub.products.map((product) => toAssistantProduct(product, category.name, sub.name))),
     );
@@ -232,6 +239,8 @@ export async function askIpacAssistant(input: {
     "Answer naturally and concisely. Use the live catalogue data only when relevant.",
   ].filter(Boolean).join("\n\n");
 
+  const geminiStartedAt = Date.now();
+  console.info("[ipac-ai] Gemini generation started", { productLookup: productToolAvailable, model: DEFAULT_MODEL });
   const response = await generateGeminiContent({
     apiKey,
     model: DEFAULT_MODEL,
@@ -239,5 +248,6 @@ export async function askIpacAssistant(input: {
     contents: [{ role: "user", parts: [{ text: userPrompt }] }],
   }, onText);
   const answer = extractGeminiText(response);
+  console.info("[ipac-ai] assistant generation completed", { geminiDurationMs: Date.now() - geminiStartedAt, totalDurationMs: Date.now() - requestStartedAt, answerCharacters: answer.length });
   if (!answer) throw new Error("IPAC AI returned an empty response. Please try again.");
   return { answer, products: matches };}
