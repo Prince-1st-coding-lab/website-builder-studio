@@ -22,7 +22,7 @@ type AssistantProduct = {
   specs: [string, string][];
 };
 
-const DEFAULT_MODEL = "gemini-3.8-flash";
+const DEFAULT_DEEPSEEK_MODEL = "deepseek-flash";
 
 function getBudget(messages: AssistantHistoryMessage[]): number | null {
   const text = messages.filter((m) => m.role === "user").slice(-4).map((m) => m.text).join(" ");
@@ -170,6 +170,75 @@ async function generateGeminiContent(args: {
 }
 type GroqPayload = { choices?: Array<{ message?: { content?: string }; delta?: { content?: string } }> };
 
+type OpenAICompatiblePayload = { choices?: Array<{ message?: { content?: string }; delta?: { content?: string } }> };
+
+async function generateDeepSeekContent(args: {
+  apiKey: string;
+  model: string;
+  systemInstruction: string;
+  prompt: string;
+}, onText?: (chunk: string) => void): Promise<GeminiPayload> {
+  const streaming = typeof onText === "function";
+  const response = await fetch("https://api.deepseek.com/chat/completions", {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: "Bearer " + args.apiKey },
+    body: JSON.stringify({
+      model: args.model,
+      messages: [
+        { role: "system", content: args.systemInstruction },
+        { role: "user", content: args.prompt },
+      ],
+      thinking: { type: "disabled" },
+      temperature: 0.35,
+      max_tokens: 700,
+      stream: streaming,
+    }),
+    signal: AbortSignal.timeout(35_000),
+  });
+  if (!response.ok) {
+    const status = response.status;
+    console.error("[ipac-ai] DeepSeek request failed", { status });
+    if (status === 401 || status === 402) throw new Error("DeepSeek API authentication or billing issue.");
+    if (status === 429) throw new Error("DeepSeek rate limit reached.");
+    if (status >= 500) throw new Error("DeepSeek is temporarily unavailable.");
+    throw new Error("DeepSeek rejected the assistant request.");
+  }
+  if (!streaming || !response.body) {
+    const payload = await response.json() as OpenAICompatiblePayload;
+    const answer = payload.choices?.[0]?.message?.content ?? "";
+    return { candidates: [{ content: { role: "model", parts: [{ text: answer }] } }] };
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let fullText = "";
+  const consumeEvent = (event: string) => {
+    const data = event.split(/\\r?\\n/).filter((line) => line.startsWith("data:")).map((line) => line.slice(5).trim()).join("");
+    if (!data || data === "[DONE]") return;
+    try {
+      const payload = JSON.parse(data) as OpenAICompatiblePayload;
+      const chunk = payload.choices?.[0]?.delta?.content ?? "";
+      if (chunk) { fullText += chunk; onText?.(chunk); }
+    } catch { console.warn("[ipac-ai] Ignored malformed DeepSeek SSE event."); }
+  };
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const events = buffer.split(/\\r?\\n\\r?\\n/);
+      buffer = events.pop() ?? "";
+      for (const event of events) consumeEvent(event);
+    }
+    buffer += decoder.decode();
+    if (buffer.trim()) consumeEvent(buffer);
+  } finally {
+    reader.releaseLock();
+  }
+  return { candidates: [{ content: { role: "model", parts: [{ text: fullText }] } }] };
+}
+
 async function generateGroqContent(args: {
   apiKey: string;
   model: string;
@@ -244,8 +313,10 @@ export async function askIpacAssistant(input: {
   productContext?: AssistantProductContext | null;
 }, onText?: (chunk: string) => void) {
   const groqApiKey = process.env["GROQ_API_KEY"];
-  const geminiApiKey = process.env["GEMINI_API_KEY"];
-  if (!groqApiKey && !geminiApiKey) throw new Error("IPAC AI is not configured yet. Please contact the store team.");
+  const deepseekApiKey = process.env["DEEPSEEK_API_KEY"];
+  if (!groqApiKey && !deepseekApiKey) {
+    throw new Error("IPAC AI is not configured. Add GROQ_API_KEY and DEEPSEEK_API_KEY in Vercel.");
+  }
 
   const lastUserMessage = [...input.messages].reverse().find((message) => message.role === "user")?.text ?? "";
   const productQuery = input.messages.filter((message) => message.role === "user").slice(-6).map((message) => message.text).join(" ");
@@ -313,7 +384,8 @@ export async function askIpacAssistant(input: {
 
   const generationStartedAt = Date.now();
   let response: GeminiPayload;
-  let provider: "groq" | "gemini" = "gemini";
+  let provider: "groq" | "deepseek" = groqApiKey ? "groq" : "deepseek";
+
   if (groqApiKey) {
     let emittedGroqText = false;
     console.info("[ipac-ai] Groq generation started", { productLookup: productToolAvailable, model: process.env["GROQ_MODEL"] || "openai/gpt-oss-120b" });
@@ -325,36 +397,33 @@ export async function askIpacAssistant(input: {
         prompt: userPrompt,
       }, onText ? (chunk) => { emittedGroqText = true; onText(chunk); } : undefined);
 
-      // A successful HTTP/SSE response can still contain no assistant text.
-      // Treat that as a provider failure so Gemini can take over before the
-      // client receives a terminal empty-response error.
       if (!extractGeminiText(groqResponse)) {
         throw new Error("Groq returned an empty assistant response.");
       }
       response = groqResponse;
-      provider = "groq";
     } catch (error) {
-      if (emittedGroqText || !geminiApiKey) throw error;
-      console.warn("[ipac-ai] Groq failed or returned no text; falling back to Gemini.", {
+      if (emittedGroqText || !deepseekApiKey) throw error;
+      console.warn("[ipac-ai] Groq failed or returned no text; falling back to DeepSeek.", {
         reason: error instanceof Error ? error.message : "unknown provider error",
       });
-      response = await generateGeminiContent({
-        apiKey: geminiApiKey,
-        model: process.env["GEMINI_MODEL"] || DEFAULT_MODEL,
+      response = await generateDeepSeekContent({
+        apiKey: deepseekApiKey,
+        model: process.env["DEEPSEEK_MODEL"] || DEFAULT_DEEPSEEK_MODEL,
         systemInstruction,
-        contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+        prompt: userPrompt,
       }, onText);
-      provider = "gemini";
+      provider = "deepseek";
     }
   } else {
-    response = await generateGeminiContent({
-      apiKey: geminiApiKey!,
-      model: process.env["GEMINI_MODEL"] || DEFAULT_MODEL,
+    console.info("[ipac-ai] DeepSeek generation started", { productLookup: productToolAvailable, model: process.env["DEEPSEEK_MODEL"] || DEFAULT_DEEPSEEK_MODEL });
+    response = await generateDeepSeekContent({
+      apiKey: deepseekApiKey!,
+      model: process.env["DEEPSEEK_MODEL"] || DEFAULT_DEEPSEEK_MODEL,
       systemInstruction,
-      contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+      prompt: userPrompt,
     }, onText);
   }
   const answer = extractGeminiText(response);
   console.info("[ipac-ai] assistant generation completed", { provider, durationMs: Date.now() - generationStartedAt, totalDurationMs: Date.now() - requestStartedAt, answerCharacters: answer.length });
-  if (!answer) throw new Error("IPAC AI providers returned no text. Please try again or contact IPAC on WhatsApp.");
+  if (!answer) throw new Error("Groq and DeepSeek returned no text. Please try again or contact IPAC on WhatsApp.");
   return { answer, products: matches };}
