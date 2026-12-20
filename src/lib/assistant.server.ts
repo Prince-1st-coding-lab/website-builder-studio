@@ -37,8 +37,8 @@ function getBudget(messages: AssistantHistoryMessage[]): number | null {
 export function shouldLookUpProducts(messages: AssistantHistoryMessage[], productContext?: AssistantProductContext | null) {
   const userMessages = messages.filter((message) => message.role === "user");
   const latest = userMessages.at(-1)?.text ?? "";
-  const productTerms = /\b(laptop|notebook|computer|desktop|pc|phone|smartphone|iphone|android|tablet|ipad|printer|monitor|screen|keyboard|mouse|router|ssd|hard ?drive|ram|processor|charger|headphone|earphone|speaker|camera|projector|accessor(?:y|ies)|software|service|product)\b/i;
-  const shoppingIntent = /\b(show|find|search|recommend|suggest|compare|which|price|cost|available|availability|in stock|buy|purchase|looking for|need|want|help me choose|options|catalogue|catalog|how much|tell me about|details|specifications)\b/i;
+  const productTerms = /\b(laptop|notebook|computer|desktop|pc|phone|smartphone|iphone|android|tablet|ipad|printer|monitor|screen|keyboard|mouse|router|ssd|hard ?drive|ram|processor|charger|headphone|earphone|speaker|camera|projector|accessor(?:y|ies)|software|service|product|ordinateur(?: portable)?|téléphone|imprimante|écran|clavier|souris|routeur|mudasobwa|telefone|skrini|kompyuta|simu|printa)\b/i;
+  const shoppingIntent = /\b(show|find|search|recommend|suggest|compare|which|price|cost|available|availability|in stock|buy|purchase|looking for|need|want|help me choose|options|catalogue|catalog|how much|tell me about|details|specifications|cherche|chercher|recommande|recommander|comparer|prix|coût|disponible|acheter|je veux|nshaka|ndashaka|igiciro|ibiciro|gereranya|mbwira|natafuta|tafuta|linganisha|bei|gharama|nunua|inapatikana)\b/i;
   if (productTerms.test(latest) && shoppingIntent.test(latest)) return true;
 
   // Product-page context is not itself a request to search. It only resolves
@@ -126,6 +126,7 @@ export async function askIpacAssistant(input: {
     "You are IPAC AI, a friendly, natural customer-support and shopping assistant for IPAC Technologies in Rwanda.",
     "Talk like a thoughtful human salesperson: warm but not overly enthusiastic, concise, and direct. Do not sound like a search engine or a scripted chatbot.",
     "First understand what the customer is saying. Respond naturally to greetings, thanks, general questions, and small talk without trying to sell anything.",
+    "Automatically detect the customer language and reply in English, Kinyarwanda, French, or Swahili accordingly. Follow language changes. Preserve product names, model numbers, measurements and technical specifications exactly.",
     "Do not search for, list, recommend, or display products unless the customer is clearly asking about products, prices, stock, comparisons, or help choosing something.",
     "When the customer is just chatting or asking a general question, answer the question directly and do not force the conversation toward shopping.",
     "Ask only one relevant follow-up question at a time. Do not repeat questions the customer has already answered.",
