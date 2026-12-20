@@ -138,7 +138,7 @@ export function AssistantWidget() {
 
   return (
     <>
-      <div className={cn("fixed right-3 bottom-3 z-50 flex flex-col items-end gap-3 sm:right-6 sm:bottom-6", open && "max-sm:hidden")}>
+      <div className={cn("fixed right-3 bottom-3 z-50 flex flex-col items-end gap-3 sm:right-6 sm:bottom-6", open && "hidden")}>
         {!open && (
           <>
             <div className="relative flex flex-col items-end gap-2">
@@ -159,7 +159,6 @@ export function AssistantWidget() {
             <a href={whatsappUrl()} target="_blank" rel="noopener noreferrer" aria-label="Chat with IPAC on WhatsApp" className="flex size-11 items-center justify-center rounded-full bg-whatsapp text-primary-foreground shadow-lg transition-transform hover:scale-105 sm:size-12"><MessageCircle className="size-6" /></a>
           </>
         )}
-        {open && <button type="button" onClick={() => setOpen(false)} aria-label="Close IPAC AI Assistant" className="flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg"><X className="size-6" /></button>}
       </div>
       {open && (
         <div role="dialog" aria-label="IPAC AI Assistant" className="fixed inset-x-0 bottom-0 z-50 flex h-[min(620px,88dvh)] flex-col overflow-hidden rounded-t-2xl border bg-card shadow-2xl sm:inset-x-auto sm:right-6 sm:bottom-24 sm:h-[min(580px,calc(100dvh-8rem))] sm:w-[390px] sm:rounded-2xl">
