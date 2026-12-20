@@ -75,7 +75,7 @@ function rankProducts(products: AssistantProduct[], query: string, budget: numbe
       const overBudget = budget !== null && product.price !== null && product.price > budget;
       return { product, score: score + (product.price !== null && budget !== null && product.price <= budget ? 2 : 0), overBudget };
     })
-    .filter((item) => !item.overBudget && (terms.length === 0 || item.score >= 2))
+    .filter((item) => terms.length > 0 && item.score >= 2)
     .sort((a, b) => b.score - a.score || (a.product.price ?? Number.MAX_SAFE_INTEGER) - (b.product.price ?? Number.MAX_SAFE_INTEGER))
     .slice(0, 8)
     .map(({ product }) => product);
