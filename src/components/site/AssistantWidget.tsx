@@ -141,21 +141,17 @@ export function AssistantWidget() {
       <div className={cn("fixed right-3 bottom-3 z-50 flex flex-col items-end gap-3 sm:right-6 sm:bottom-6", open && "hidden")}>
         {!open && (
           <>
-            <div className="relative flex flex-col items-end gap-2">
-              {showAiHint && (
-                <button type="button" onClick={() => { setShowAiHint(false); setOpen(true); }} className="animate-in fade-in slide-in-from-bottom-2 rounded-xl border border-primary/20 bg-card px-3.5 py-2.5 text-left shadow-xl duration-500">
-                  <span className="block text-xs font-bold text-foreground">Need help choosing?</span>
-                  <span className="mt-0.5 block text-[11px] text-muted-foreground">Ask IPAC AI · Product advice</span>
-                </button>
-              )}
-              <button type="button" onClick={() => { setShowAiHint(false); setOpen(true); }} aria-label="Open IPAC AI Assistant" aria-expanded={open} className="group relative flex size-16 items-center justify-center rounded-full bg-gradient-to-br from-sky-400 via-primary to-blue-800 text-primary-foreground shadow-[0_8px_28px_-5px_hsl(var(--primary)/0.75)] ring-2 ring-primary/25 transition duration-300 hover:scale-110 hover:shadow-[0_10px_36px_-4px_hsl(var(--primary)/0.9)] sm:size-[72px]">
-                <span className="absolute -inset-2 rounded-full border-2 border-primary/35 animate-ping [animation-duration:2.8s]" />
-                <span className="absolute inset-1 rounded-full border border-white/25" />
-                <Bot className="size-8 drop-shadow-sm sm:size-9" />
-                <Sparkles className="absolute right-3 top-2.5 size-4 text-amber-200 drop-shadow sm:right-3.5 sm:top-3" />
-                <span className="absolute -right-0.5 -top-0.5 size-3 rounded-full border-2 border-background bg-emerald-400" />
-              </button>
-            </div>
+            <button type="button" onClick={() => { setShowAiHint(false); setOpen(true); }} aria-label="Open IPAC AI Assistant" aria-expanded={open} className="group flex items-center gap-3 rounded-2xl border border-white/15 bg-[#102e50] px-3.5 py-3 text-left text-white shadow-[0_10px_35px_-12px_rgba(4,20,40,0.8)] ring-1 ring-white/10 transition-all duration-300 hover:-translate-y-1 hover:bg-[#173c65] hover:shadow-[0_14px_38px_-10px_rgba(4,20,40,0.85)]">
+              <span className="relative flex size-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#ffb84d] to-[#f28a20] text-[#102e50] shadow-inner">
+                <Bot className="size-6" />
+                <span className="absolute -right-1 -top-1 size-3 rounded-full border-2 border-[#102e50] bg-emerald-400" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-sm font-bold tracking-wide">Ask IPAC AI</span>
+                <span className="mt-0.5 block text-[11px] text-blue-100/80">{showAiHint ? "Find the right tech for you" : "Product advice · Instant help"}</span>
+              </span>
+              <Sparkles className="ml-1 size-4 shrink-0 text-amber-300 transition-transform group-hover:rotate-12 group-hover:scale-110" />
+            </button>
             <a href={whatsappUrl()} target="_blank" rel="noopener noreferrer" aria-label="Chat with IPAC on WhatsApp" className="flex size-11 items-center justify-center rounded-full bg-whatsapp text-primary-foreground shadow-lg transition-transform hover:scale-105 sm:size-12"><MessageCircle className="size-6" /></a>
           </>
         )}
