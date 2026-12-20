@@ -109,7 +109,7 @@ export function AssistantWidget() {
               </>
             )}
             {msgs.map((message, index) => <Bubble key={index} who={message.who}>{message.text}</Bubble>)}
-            {loading && <div className="flex items-center gap-2 self-start rounded-2xl bg-card px-3.5 py-2.5 text-xs text-muted-foreground"><LoaderCircle className="size-4 animate-spin" /> Checking the IPAC catalogue…</div>}
+            {loading && <div className="flex items-center gap-2 self-start rounded-2xl bg-card px-3.5 py-2.5 text-xs text-muted-foreground"><LoaderCircle className="size-4 animate-spin" /> Thinking…</div>}
             {!!products.length && <div className="flex flex-col gap-2">
               <div className="px-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Relevant catalogue items</div>
               {products.slice(0, 4).map((product) => (
@@ -130,7 +130,7 @@ export function AssistantWidget() {
             <a href={whatsappUrl(productContext ? `Hello IPAC Technologies, I have a question about ${productContext.productName}.` : undefined)} target="_blank" rel="noopener noreferrer" className="mt-1 self-start text-xs font-semibold text-whatsapp hover:underline">Prefer a person? Continue on WhatsApp →</a>
           </div>
           <form onSubmit={submit} className="flex gap-2 border-t bg-card p-3">
-            <input value={text} onChange={(event) => setText(event.target.value)} placeholder="Ask about products, prices or specs…" autoComplete="off" aria-label="Message" disabled={loading} className="min-w-0 flex-1 rounded-full border border-input px-4 py-2.5 text-sm outline-hidden focus:border-primary disabled:opacity-60" />
+            <input value={text} onChange={(event) => setText(event.target.value)} placeholder="Type your message…" autoComplete="off" aria-label="Message" disabled={loading} className="min-w-0 flex-1 rounded-full border border-input px-4 py-2.5 text-sm outline-hidden focus:border-primary disabled:opacity-60" />
             <button type="submit" aria-label="Send message" disabled={loading || !text.trim()} className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground disabled:opacity-50"><Send className="size-4" /></button>
           </form>
         </div>
