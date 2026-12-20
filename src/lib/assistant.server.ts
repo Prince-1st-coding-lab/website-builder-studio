@@ -59,7 +59,7 @@ export function shouldLookUpProducts(messages: AssistantHistoryMessage[], produc
   const previousProductRequest = userMessages.slice(-6, -1).some((message) =>
     productTerms.test(message.text) && shoppingIntent.test(message.text),
   );
-  const suppliedConstraint = /\b(\d[\d,.]*\s*(?:k|m|rwf|frw|million|thousand)?|budget|school|work|gaming|business|design|programming|portable|fast|lightweight|storage|memory|ram|ssd)\b/i.test(latest);
+  const suppliedConstraint = /\b(\d[\d,.]*\s*(?:k|m|rwf|frw|million|thousand)?|budget|portable|fast|lightweight|storage|memory|ram|ssd)\b/i.test(latest);
   return previousProductRequest && (followUp.test(latest) || suppliedConstraint);
 }
 
