@@ -224,7 +224,8 @@ export async function askIpacAssistant(input: {
   productContext?: AssistantProductContext | null;
 }, onText?: (chunk: string) => void) {
   const groqApiKey = process.env["GROQ_API_KEY"];
-  const cloudflareAiUrl = process.env["CLOUDFLARE_AI_URL"];\n  const cloudflareAiSecret = process.env["CLOUDFLARE_AI_SECRET"];
+  const cloudflareAiUrl = process.env["CLOUDFLARE_AI_URL"];
+  const cloudflareAiSecret = process.env["CLOUDFLARE_AI_SECRET"];
   if (!groqApiKey && (!cloudflareAiUrl || !cloudflareAiSecret)) throw new Error("IPAC AI is not configured yet. Please contact the store team.");
 
   const lastUserMessage = [...input.messages].reverse().find((message) => message.role === "user")?.text ?? "";
