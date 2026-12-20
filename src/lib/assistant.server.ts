@@ -36,6 +36,22 @@ function getBudget(messages: AssistantHistoryMessage[]): number | null {
   return Math.round(amount * (unit === "k" || unit === "thousand" ? 1_000 : unit === "m" || unit === "million" ? 1_000_000 : 1));
 }
 
+export function parseProductSearchArgs(value: unknown): { query: string; budget: number | null; category: string } | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const args = value as Record<string, unknown>;
+  if (typeof args.query !== "string") return null;
+  const query = args.query.trim();
+  if (!query || query.length > 200) return null;
+  const rawBudget = args.budget;
+  const budget = rawBudget === undefined || rawBudget === null
+    ? null
+    : typeof rawBudget === "number" && Number.isFinite(rawBudget) && rawBudget >= 0
+      ? rawBudget
+      : null;
+  const category = typeof args.category === "string" ? args.category.trim().slice(0, 100) : "";
+  return { query, budget, category };
+}
+
 export function getTrustedCustomerHistory(messages: AssistantHistoryMessage[]): string[] {
   return messages.filter((message) => message.role === "user").slice(-6).map((message) => message.text);
 }
