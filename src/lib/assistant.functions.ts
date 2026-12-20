@@ -36,7 +36,7 @@ function validateInput(input: unknown): Input {
       specs: Array.isArray(context["specs"])
         ? context["specs"].slice(0, 10).filter((pair): pair is [string, string] =>
             Array.isArray(pair) && typeof pair[0] === "string" && typeof pair[1] === "string"
-          ).map(([key, item]) => [key.slice(0, 80), item.slice(0, 160)])
+          ).map(([key, item]) => [key.slice(0, 80), item.slice(0, 160)] as [string, string])
         : [],
     };
   }
