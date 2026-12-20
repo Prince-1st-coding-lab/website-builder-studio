@@ -39,6 +39,8 @@ export function shouldLookUpProducts(messages: AssistantHistoryMessage[], produc
   const latest = userMessages.at(-1)?.text ?? "";
   const productTerms = /\b(laptop|notebook|computer|desktop|pc|phone|smartphone|iphone|android|tablet|ipad|printer|monitor|screen|keyboard|mouse|router|ssd|hard ?drive|ram|processor|charger|headphone|earphone|speaker|camera|projector|accessor(?:y|ies)|software|service|product|ordinateur(?: portable)?|téléphone|imprimante|écran|clavier|souris|routeur|mudasobwa|telefone|skrini|kompyuta|simu|printa)\b/i;
   const shoppingIntent = /\b(show|find|search|recommend|suggest|compare|which|price|cost|available|availability|in stock|buy|purchase|looking for|need|want|help me choose|options|catalogue|catalog|how much|tell me about|details|specifications|cherche|chercher|recommande|recommander|comparer|prix|coût|disponible|acheter|je veux|nshaka|ndashaka|igiciro|ibiciro|gereranya|mbwira|natafuta|tafuta|linganisha|bei|gharama|nunua|inapatikana)\b/i;
+  const supportIntent = /\\b(troubleshoot|troubleshooting|technical support|not working|broken|repair|fix|error|issue|problem|support|wifi|wi-fi|network|blue screen|crash|won't start|cannot start|can't start)\\b/i;
+  if (supportIntent.test(latest)) return false;
   if (productTerms.test(latest) && shoppingIntent.test(latest)) return true;
 
   // Product-page context is not itself a request to search. It only resolves
