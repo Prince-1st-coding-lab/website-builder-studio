@@ -22,7 +22,7 @@ type AssistantProduct = {
   specs: [string, string][];
 };
 
-const DEFAULT_MODEL = "gemini-3.8-flash";
+const CLOUDFLARE_MODEL = "@cf/openai/gpt-oss-20b";
 
 function getBudget(messages: AssistantHistoryMessage[]): number | null {
   const text = messages.filter((m) => m.role === "user").slice(-4).map((m) => m.text).join(" ");
@@ -96,68 +96,47 @@ function toAssistantProduct(product: Product, category: string, subcategory: str
   };
 }
 
-type GeminiPart = { text?: string };
-type GeminiPayload = {
-  candidates?: Array<{ content?: { role?: "model" | "user"; parts?: GeminiPart[] } }>;
+type AssistantPayload = {
+  candidates?: Array<{ content?: { role?: "model" | "user"; parts?: Array<{ text?: string }> } }>;
 };
 
-export function parseProductSearchArgs(args: unknown): { query: string; budget: number | null; category: string } | null {
-  if (!args || typeof args !== "object" || Array.isArray(args)) return null;
-  const value = args as Record<string, unknown>;
-  const query = typeof value["query"] === "string" ? value["query"].trim() : "";
-  if (query.length < 2 || query.length > 200) return null;
-  const budget = typeof value["budget"] === "number" && Number.isFinite(value["budget"]) && value["budget"] > 0 && value["budget"] <= 100_000_000
-    ? value["budget"]
-    : null;
-  const category = typeof value["category"] === "string" ? value["category"].trim().slice(0, 80) : "";
-  return { query, budget, category };
-}
-
-async function generateGeminiContent(args: {
-  apiKey: string;
-  model: string;
+async function generateCloudflareContent(args: {
+  url: string;
+  secret: string;
   systemInstruction: string;
-  contents: Array<{ role: "user" | "model"; parts: unknown[] }>;
-}, onText?: (chunk: string) => void): Promise<GeminiPayload> {
-  const streaming = typeof onText === "function";
-  const endpoint = streaming ? "streamGenerateContent?alt=sse" : "generateContent";
-  const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(args.model) + ":" + endpoint, {
+  messages: AssistantHistoryMessage[];
+}, onText?: (chunk: string) => void): Promise<AssistantPayload> {
+  const response = await fetch(args.url, {
     method: "POST",
-    headers: { "content-type": "application/json", "x-goog-api-key": args.apiKey },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: args.systemInstruction }] },
-      contents: args.contents,
-      generationConfig: { maxOutputTokens: 480, temperature: 0.35 },
-    }),
+    headers: { "content-type": "application/json", authorization: "Bearer " + args.secret },
+    body: JSON.stringify({ systemInstruction: args.systemInstruction, messages: args.messages }),
     signal: AbortSignal.timeout(45_000),
   });
   if (!response.ok) {
-    console.error("[ipac-ai] Gemini request failed with status:", response.status);
-    if (response.status === 429) throw new Error("IPAC AI is receiving many requests. Please try again shortly.");
-    if (response.status >= 500) throw new Error("IPAC AI is temporarily unavailable. Please try again or contact IPAC on WhatsApp.");
-    throw new Error("IPAC AI could not process that request. Please try again.");
+    console.error("[ipac-ai] Cloudflare fallback failed", { status: response.status });
+    if (response.status === 429) throw new Error("Cloudflare AI rate limit reached.");
+    throw new Error("Cloudflare AI fallback is temporarily unavailable.");
   }
-  if (!streaming || !response.body) return await response.json() as GeminiPayload;
-
+  if (!response.body) throw new Error("Cloudflare AI returned no response stream.");
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
   let fullText = "";
   const consumeEvent = (event: string) => {
-    const data = event.split(/\r?\n/).filter((line) => line.startsWith("data:")).map((line) => line.slice(5).trim()).join("");
+    const data = event.split(/\\r?\\n/).filter((line) => line.startsWith("data:")).map((line) => line.slice(5).trim()).join("");
     if (!data || data === "[DONE]") return;
     try {
-      const payload = JSON.parse(data) as GeminiPayload;
-      const chunk = payload.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("") ?? "";
+      const payload = JSON.parse(data) as GroqPayload;
+      const chunk = payload.choices?.[0]?.delta?.content ?? "";
       if (chunk) { fullText += chunk; onText?.(chunk); }
-    } catch { console.warn("[ipac-ai] Ignored malformed Gemini SSE event."); }
+    } catch { console.warn("[ipac-ai] Ignored malformed Cloudflare SSE event."); }
   };
   try {
     while (true) {
       const { value, done } = await reader.read();
       if (done) break;
       buffer += decoder.decode(value, { stream: true });
-      const events = buffer.split(/\r?\n\r?\n/);
+      const events = buffer.split(/\\r?\\n\\r?\\n/);
       buffer = events.pop() ?? "";
       for (const event of events) consumeEvent(event);
     }
@@ -168,6 +147,7 @@ async function generateGeminiContent(args: {
   }
   return { candidates: [{ content: { role: "model", parts: [{ text: fullText }] } }] };
 }
+
 type GroqPayload = { choices?: Array<{ message?: { content?: string }; delta?: { content?: string } }> };
 
 async function generateGroqContent(args: {
@@ -175,7 +155,7 @@ async function generateGroqContent(args: {
   model: string;
   systemInstruction: string;
   prompt: string;
-}, onText?: (chunk: string) => void): Promise<GeminiPayload> {
+}, onText?: (chunk: string) => void): Promise<AssistantPayload> {
   const streaming = typeof onText === "function";
   const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
@@ -235,7 +215,7 @@ async function generateGroqContent(args: {
   return { candidates: [{ content: { role: "model", parts: [{ text: fullText }] } }] };
 }
 
-function extractGeminiText(payload: GeminiPayload): string {
+function extractAssistantText(payload: AssistantPayload): string {
   return payload.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("").trim() ?? "";
 }
 
@@ -244,8 +224,8 @@ export async function askIpacAssistant(input: {
   productContext?: AssistantProductContext | null;
 }, onText?: (chunk: string) => void) {
   const groqApiKey = process.env["GROQ_API_KEY"];
-  const geminiApiKey = process.env["GEMINI_API_KEY"];
-  if (!groqApiKey && !geminiApiKey) throw new Error("IPAC AI is not configured yet. Please contact the store team.");
+  const cloudflareAiUrl = process.env["CLOUDFLARE_AI_URL"];\n  const cloudflareAiSecret = process.env["CLOUDFLARE_AI_SECRET"];
+  if (!groqApiKey && (!cloudflareAiUrl || !cloudflareAiSecret)) throw new Error("IPAC AI is not configured yet. Please contact the store team.");
 
   const lastUserMessage = [...input.messages].reverse().find((message) => message.role === "user")?.text ?? "";
   const productQuery = input.messages.filter((message) => message.role === "user").slice(-6).map((message) => message.text).join(" ");
@@ -312,8 +292,8 @@ export async function askIpacAssistant(input: {
   ].filter(Boolean).join("\n\n");
 
   const generationStartedAt = Date.now();
-  let response: GeminiPayload;
-  let provider: "groq" | "gemini" = "gemini";
+  let response: AssistantPayload;
+  let provider: "groq" | "cloudflare" = "cloudflare";
   if (groqApiKey) {
     let emittedGroqText = false;
     console.info("[ipac-ai] Groq generation started", { productLookup: productToolAvailable, model: process.env["GROQ_MODEL"] || "openai/gpt-oss-120b" });
@@ -324,34 +304,28 @@ export async function askIpacAssistant(input: {
         systemInstruction,
         prompt: userPrompt,
       }, onText ? (chunk) => { emittedGroqText = true; onText(chunk); } : undefined);
-
-      // A successful HTTP/SSE response can still contain no assistant text.
-      // Treat that as a provider failure so Gemini can take over before the
-      // client receives a terminal empty-response error.
-      if (!extractGeminiText(groqResponse)) {
-        throw new Error("Groq returned an empty assistant response.");
-      }
+      if (!extractAssistantText(groqResponse)) throw new Error("Groq returned an empty assistant response.");
       response = groqResponse;
       provider = "groq";
     } catch (error) {
-      if (emittedGroqText || !geminiApiKey) throw error;
-      console.warn("[ipac-ai] Groq failed or returned no text; falling back to Gemini.", {
+      if (emittedGroqText || !cloudflareAiUrl || !cloudflareAiSecret) throw error;
+      console.warn("[ipac-ai] Groq failed or returned no text; falling back to Cloudflare Workers AI.", {
         reason: error instanceof Error ? error.message : "unknown provider error",
       });
-      response = await generateGeminiContent({
-        apiKey: geminiApiKey,
-        model: process.env["GEMINI_MODEL"] || DEFAULT_MODEL,
+      response = await generateCloudflareContent({
+        url: cloudflareAiUrl,
+        secret: cloudflareAiSecret,
         systemInstruction,
-        contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+        messages: input.messages,
       }, onText);
-      provider = "gemini";
+      provider = "cloudflare";
     }
   } else {
-    response = await generateGeminiContent({
-      apiKey: geminiApiKey!,
-      model: process.env["GEMINI_MODEL"] || DEFAULT_MODEL,
+    response = await generateCloudflareContent({
+      url: cloudflareAiUrl!,
+      secret: cloudflareAiSecret!,
       systemInstruction,
-      contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+      messages: input.messages,
     }, onText);
   }
   const answer = extractGeminiText(response);
