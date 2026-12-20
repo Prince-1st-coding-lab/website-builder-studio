@@ -75,6 +75,7 @@ export function AssistantWidget() {
       setMsgs((current) => [...current, { text: result.answer, who: "bot" }]);
       setProducts(result.products);
     } catch (cause) {
+      setMsgs((current) => [...current, { text: "Sorry, I could not complete that request. Please try again or contact IPAC on WhatsApp.", who: "bot" }]);
       setError(cause instanceof Error ? cause.message : "Something went wrong. Please try again.");
     } finally {
       setLoading(false);
