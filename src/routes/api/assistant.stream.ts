@@ -34,7 +34,7 @@ export const Route = createFileRoute("/api/assistant/stream")({
             const startedAt = Date.now();
             const send = (payload: unknown) => controller.enqueue(encoder.encode("data: " + JSON.stringify(payload) + "\n\n"));
             const heartbeat = setInterval(() => {
-              try { controller.enqueue(encoder.encode(": keep-alive\\n\\n")); }
+              try { controller.enqueue(encoder.encode(": keep-alive\n\n")); }
               catch { clearInterval(heartbeat); }
             }, 10_000);
             void (async () => {
