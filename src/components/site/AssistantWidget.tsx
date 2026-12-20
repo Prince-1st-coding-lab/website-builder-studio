@@ -110,7 +110,6 @@ export function AssistantWidget() {
     } catch (cause) {
       setMsgs((current) => current.filter((message) => message.who !== "bot" || message.text.length > 0));
       setError(cause instanceof Error ? cause.message : "Something went wrong. Please try again.");
-    }
     } finally {
       setLoading(false);
     }
