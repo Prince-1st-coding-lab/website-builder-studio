@@ -61,4 +61,9 @@ describe("IPAC assistant catalogue intent", () => {
     const history = [user("I am looking for a laptop"), model("What is your budget?"), user("Around 500,000 RWF"), user("Which one is better?")];
     expect(shouldLookUpProducts(history)).toBe(true);
   });
+
+  it("searches when a customer supplies a budget after naming the product category", () => {
+    const history = [user("I need a laptop for school"), model("What is your budget?"), user("My budget is 500,000 RWF")];
+    expect(shouldLookUpProducts(history)).toBe(true);
+  });
 });
