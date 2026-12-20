@@ -234,7 +234,7 @@ export async function askIpacAssistant(input: {
 
   const response = await generateGeminiContent({
     apiKey,
-    model,
+    model: DEFAULT_MODEL,
     systemInstruction,
     contents: [{ role: "user", parts: [{ text: userPrompt }] }],
   }, onText);
