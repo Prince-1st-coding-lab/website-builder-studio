@@ -3,15 +3,23 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { quickQuestions } from "@/lib/assistant";
 import { sendAssistantMessage } from "@/lib/assistant.functions";
 import { whatsappUrl } from "@/lib/contact";
-import { formatRWF, type Product } from "@/lib/catalog";
+import { formatRWF } from "@/lib/catalog";
 import { useCart } from "@/lib/cart";
 import { cn } from "@/lib/utils";
 
 type Msg = { text: string; who: "bot" | "user" };
 type ProductContext = { productName: string; price: number | null; availability: string; description: string; specs: [string, string][] };
-type RecommendedProduct = Pick<Product, "slug" | "name" | "desc" | "details" | "price" | "availability" | "images" | "specs" | "kind"> & {
+type RecommendedProduct = {
+  slug: string;
+  name: string;
+  description: string;
+  price: number | null;
+  availability: string;
   category: string;
   subcategory: string;
+  kind: "product" | "service";
+  image: string | null;
+  specs: [string, string][];
 };
 
 export function AssistantWidget() {
@@ -54,6 +62,7 @@ export function AssistantWidget() {
     const next = [...msgs, { text: question, who: "user" as const }];
     setMsgs(next);
     setLoading(true);
+    setProducts([]);
     setError("");
     setText("");
     try {
@@ -104,7 +113,7 @@ export function AssistantWidget() {
               <div className="px-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Relevant catalogue items</div>
               {products.slice(0, 4).map((product) => (
                 <div key={product.slug} className="flex gap-3 rounded-xl border bg-card p-2.5">
-                  {product.images[0] ? <img src={product.images[0]} alt="" loading="lazy" className="size-16 shrink-0 rounded-lg bg-muted object-cover" /> : <div className="flex size-16 shrink-0 items-center justify-center rounded-lg bg-muted"><ShoppingCart className="size-5 text-muted-foreground" /></div>}
+                  {product.image ? <img src={product.image} alt="" loading="lazy" className="size-16 shrink-0 rounded-lg bg-muted object-cover" /> : <div className="flex size-16 shrink-0 items-center justify-center rounded-lg bg-muted"><ShoppingCart className="size-5 text-muted-foreground" /></div>}
                   <div className="min-w-0 flex-1">
                     <div className="line-clamp-2 text-sm font-semibold">{product.name}</div>
                     <div className="mt-0.5 text-xs text-muted-foreground">{product.price === null ? "Price on request" : formatRWF(product.price)} · {product.availability}</div>
