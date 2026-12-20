@@ -1,7 +1,6 @@
 import { MessageCircle, Send, Sparkles, X, ShoppingCart, LoaderCircle } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { quickQuestions } from "@/lib/assistant";
-import { sendAssistantMessage } from "@/lib/assistant.functions";
 import { whatsappUrl } from "@/lib/contact";
 import { formatRWF } from "@/lib/catalog";
 import { useCart } from "@/lib/cart";
@@ -65,18 +64,53 @@ export function AssistantWidget() {
     setProducts([]);
     setError("");
     setText("");
+    let streamedAnswer = "";
+    setMsgs([...next, { text: "", who: "bot" }]);
     try {
-      const result = await sendAssistantMessage({
-        data: {
-          messages: next.slice(-10).map((message) => ({ role: message.who === "bot" ? "model" as const : "user" as const, text: message.text })),
+      const response = await fetch("/api/assistant/stream", {
+        method: "POST",
+        headers: { "content-type": "application/json", "accept": "text/event-stream" },
+        body: JSON.stringify({
+          messages: next.slice(-10).map((message) => ({ role: message.who === "bot" ? "model" : "user", text: message.text })),
           productContext,
-        },
+        }),
+        signal: AbortSignal.timeout(60_000),
       });
-      setMsgs((current) => [...current, { text: result.answer, who: "bot" }]);
-      setProducts(result.products);
+      if (!response.ok || !response.body) {
+        const payload = await response.json().catch(() => ({})) as { error?: string };
+        throw new Error(payload.error || `Assistant request failed (${response.status}).`);
+      }
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let finished = false;
+      while (!finished) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const events = buffer.split("\n\n");
+        buffer = events.pop() ?? "";
+        for (const event of events) {
+          const line = event.split("\n").find((item) => item.startsWith("data: "));
+          if (!line) continue;
+          const payload = JSON.parse(line.slice(6)) as { type: string; text?: string; message?: string; products?: RecommendedProduct[] };
+          if (payload.type === "token" && payload.text) {
+            streamedAnswer += payload.text;
+            setMsgs([...next, { text: streamedAnswer, who: "bot" }]);
+          } else if (payload.type === "done") {
+            setProducts(payload.products ?? []);
+            finished = true;
+            break;
+          } else if (payload.type === "error") {
+            throw new Error(payload.message || "IPAC AI could not complete that request.");
+          }
+        }
+      }
+      if (!streamedAnswer.trim()) throw new Error("IPAC AI returned an empty response. Please try again.");
     } catch (cause) {
-      setMsgs((current) => [...current, { text: "Sorry, I could not complete that request. Please try again or contact IPAC on WhatsApp.", who: "bot" }]);
+      setMsgs((current) => current.filter((message) => message.who !== "bot" || message.text.length > 0));
       setError(cause instanceof Error ? cause.message : "Something went wrong. Please try again.");
+    }
     } finally {
       setLoading(false);
     }
