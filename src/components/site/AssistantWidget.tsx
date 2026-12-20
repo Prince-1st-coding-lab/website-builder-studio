@@ -1,4 +1,4 @@
-import { MessageCircle, Send, Sparkles, X, ShoppingCart, LoaderCircle } from "lucide-react";
+import { MessageCircle, Send, Sparkles, X, ShoppingCart, LoaderCircle, RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { quickQuestions } from "@/lib/assistant";
 import { whatsappUrl } from "@/lib/contact";
@@ -29,6 +29,7 @@ export function AssistantWidget() {
   const [products, setProducts] = useState<RecommendedProduct[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [failedQuestion, setFailedQuestion] = useState("");
   const box = useRef<HTMLDivElement>(null);
   const { add } = useCart();
 
@@ -56,13 +57,14 @@ export function AssistantWidget() {
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
-  const ask = async (question: string) => {
+  const ask = async (question: string, retry = false) => {
     if (loading) return;
-    const next = [...msgs, { text: question, who: "user" as const }];
+    const next = retry ? msgs : [...msgs, { text: question, who: "user" as const }];
     setMsgs(next);
     setLoading(true);
     setProducts([]);
     setError("");
+    setFailedQuestion("");
     setText("");
     let streamedAnswer = "";
     setMsgs([...next, { text: "", who: "bot" }]);
@@ -112,8 +114,10 @@ export function AssistantWidget() {
       buffer += decoder.decode();
       if (!finished && buffer.trim()) consumeEvent(buffer);
       if (!streamedAnswer.trim()) throw new Error("IPAC AI returned an empty response. Please try again.");
+      setFailedQuestion("");
     } catch (cause) {
-      setMsgs((current) => current.filter((message) => message.who !== "bot" || message.text.length > 0));
+      setMsgs(next);
+      setFailedQuestion(question);
       setError(cause instanceof Error ? cause.message : "Something went wrong. Please try again.");
     } finally {
       setLoading(false);
@@ -174,7 +178,7 @@ export function AssistantWidget() {
                 </div>
               ))}
             </div>}
-            {!!error && <div role="alert" className="rounded-xl border border-destructive/30 bg-card px-3 py-2 text-xs text-destructive">{error}</div>}
+            {!!error && <div role="alert" className="self-start rounded-xl border border-destructive/30 bg-card px-3 py-3 text-xs text-destructive"><p>{error}</p>{!!failedQuestion && <button type="button" disabled={loading} onClick={() => void ask(failedQuestion, true)} className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-destructive/30 px-3 py-1.5 font-semibold text-foreground transition-colors hover:bg-muted disabled:opacity-50"><RotateCcw className="size-3.5" /> Try again</button>}</div>}
             <a href={whatsappUrl(productContext ? `Hello IPAC Technologies, I have a question about ${productContext.productName}.` : undefined)} target="_blank" rel="noopener noreferrer" className="mt-1 self-start text-xs font-semibold text-whatsapp hover:underline">Prefer a person? Continue on WhatsApp →</a>
           </div>
           <form onSubmit={submit} className="flex gap-2 border-t bg-card p-3">
