@@ -9,7 +9,7 @@ export type AssistantProductContext = {
   availability: string;
   specs: [string, string][];
 };
-type AssistantProduct = {
+export type AssistantProduct = {
   slug: string;
   name: string;
   description: string;
@@ -66,10 +66,10 @@ export function shouldLookUpProducts(messages: AssistantHistoryMessage[], produc
   return previousProductRequest && (followUp.test(latest) || suppliedConstraint);
 }
 
-function rankProducts(products: AssistantProduct[], query: string, budget: number | null) {
+export function rankProducts(products: AssistantProduct[], query: string, budget: number | null) {
   const normalizedQuery = query.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const words = normalizedQuery.match(/[a-z0-9]{2,}/g) ?? [];
-  const stop = new Set(["the", "and", "for", "with", "that", "this", "from", "need", "want", "please", "help", "find", "show", "recommend", "under", "below", "budget", "price", "rwf", "frw", "around", "about", "maximum", "max", "less", "than", "up", "to", "do", "you", "have", "got", "is", "there", "available", "in", "stock", "can", "i", "get", "buy", "mufite", "murafite", "nshaka"]);
+  const stop = new Set(["the", "and", "for", "with", "that", "this", "from", "need", "want", "please", "help", "find", "show", "recommend", "under", "below", "budget", "price", "rwf", "frw", "around", "about", "maximum", "max", "less", "than", "up", "to", "do", "you", "have", "got", "is", "there", "available", "in", "stock", "can", "i", "get", "buy", "mufite", "murafite", "nshaka", "my", "me", "a", "an", "of", "on", "at", "by", "it", "we", "our", "your", "for", "please", "looking", "something", "some", "any"]);
   const terms = [...new Set(words.filter((word) => !stop.has(word)))];
   return products
     .map((product) => {
@@ -79,11 +79,21 @@ function rankProducts(products: AssistantProduct[], query: string, budget: numbe
       return { product, score: score + (product.price !== null && budget !== null && product.price <= budget ? 2 : 0), overBudget };
     })
     .filter((item) => terms.length > 0 && item.score >= 2)
-    .sort((a, b) => b.score - a.score || (a.product.price ?? Number.MAX_SAFE_INTEGER) - (b.product.price ?? Number.MAX_SAFE_INTEGER))
-    .slice(0, 8)
-    .map(({ product }) => product);
+    .sort((a, b) => Number(a.overBudget) - Number(b.overBudget) || b.score - a.score || (a.product.price ?? Number.MAX_SAFE_INTEGER) - (b.product.price ?? Number.MAX_SAFE_INTEGER));
+  const withinBudget = budget === null ? [] : ranked.filter((item) => !item.overBudget && item.product.price !== null);
+  const selected = withinBudget.length > 0 ? withinBudget : ranked;
+  return selected.slice(0, 3).map(({ product }) => product);
 }
 
+export function buildCatalogueReply(matches: AssistantProduct[], budget: number | null): string {
+  if (matches.length === 0) {
+    return "I couldn’t find a matching item in IPAC’s current catalogue. I don’t want to recommend something we may not sell. You can contact the IPAC team on WhatsApp to check availability or sourcing."; 
+  }
+  if (budget !== null && matches.every((product) => product.price !== null && product.price > budget)) {
+    return "I couldn’t find a suitable option within your stated budget. I’ve shown the closest matching items from IPAC’s catalogue below, with their listed prices, so you can decide whether to consider them."; 
+  }
+  return `I found ${matches.length === 1 ? "a matching option" : "matching options"} in IPAC’s current catalogue. I’ve shown the closest matches below. You can compare their listed prices and specifications without needing to choose technical requirements first.`;
+}
 function toAssistantProduct(product: Product, category: string, subcategory: string): AssistantProduct {
   return {
     slug: product.slug,
@@ -338,6 +348,12 @@ export async function askIpacAssistant(input: {
     );
     const budget = getBudget(input.messages);
     matches = rankProducts(allProducts, productQuery, budget);
+    // Product discovery is deterministic: only active database records are returned.
+    // Avoid an LLM call for catalogue searches so it cannot invent out-of-scope items.
+    const answer = buildCatalogueReply(matches, budget);
+    onText?.(answer);
+    console.info("[ipac-ai] returned catalogue-grounded recommendations without model generation", { matchCount: matches.length, withinBudget: budget === null ? null : matches.some((product) => product.price !== null && product.price <= budget) });
+    return { answer, products: matches };
     catalogueContext = "LIVE CATALOGUE MATCHES (authoritative; do not invent or alter facts): " + JSON.stringify(
       matches.map((product) => ({
         name: product.name,
