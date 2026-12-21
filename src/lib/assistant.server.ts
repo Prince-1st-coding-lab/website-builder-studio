@@ -308,10 +308,6 @@ export async function askIpacAssistant(input: {
 }, onText?: (chunk: string) => void) {
   const groqApiKey = process.env["GROQ_API_KEY"];
   const deepseekApiKey = process.env["DEEPSEEK_API_KEY"];
-  if (!groqApiKey && !deepseekApiKey) {
-    throw new Error("IPAC AI is not configured. Add GROQ_API_KEY and DEEPSEEK_API_KEY in Vercel.");
-  }
-
   const lastUserMessage = [...input.messages].reverse().find((message) => message.role === "user")?.text ?? "";
   const namedSoftwareQuery = /\b(kaspersky|eset|bitdefender|norton|avast|mcafee|windows|microsoft 365|office 365|adobe|autocad|quickbooks)\b/i.test(lastUserMessage);
   const productQuery = namedSoftwareQuery ? lastUserMessage : input.messages.filter((message) => message.role === "user").slice(-6).map((message) => message.text).join(" ");
@@ -358,6 +354,10 @@ export async function askIpacAssistant(input: {
     console.info("[ipac-ai] returned catalogue-grounded recommendations without model generation", { matchCount: matches.length, withinBudget: budget === null ? null : matches.some((product) => product.price !== null && product.price <= budget) });
     return { answer, products: matches };
 
+  }
+
+  if (!groqApiKey && !deepseekApiKey) {
+    throw new Error("IPAC AI is not configured. Add GROQ_API_KEY and DEEPSEEK_API_KEY in Vercel.");
   }
 
   const userPrompt = [
