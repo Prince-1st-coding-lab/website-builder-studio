@@ -32,6 +32,8 @@ describe("IPAC assistant catalogue intent", () => {
     const result = rankProducts(products, "laptop for office work", 500000);
     expect(result.map((product) => product.slug)).toEqual(["dell-3420"]);
     expect(result.every((product) => products.some((source) => source.slug === product.slug))).toBe(true);
+    const uncapped = rankProducts(products, "laptop for office work", null);
+    expect(uncapped.every((product) => product.subcategory === "Laptops")).toBe(true);
   });
 
   it("does not fabricate catalogue items when there are no matches", () => {
