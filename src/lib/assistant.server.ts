@@ -69,7 +69,7 @@ export function shouldLookUpProducts(messages: AssistantHistoryMessage[], produc
 function rankProducts(products: AssistantProduct[], query: string, budget: number | null) {
   const normalizedQuery = query.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const words = normalizedQuery.match(/[a-z0-9]{2,}/g) ?? [];
-  const stop = new Set(["the", "and", "for", "with", "that", "this", "from", "need", "want", "please", "help", "find", "show", "recommend", "under", "below", "budget", "price", "rwf", "frw", "around", "about", "maximum", "max", "less", "than", "up", "to"]);
+  const stop = new Set(["the", "and", "for", "with", "that", "this", "from", "need", "want", "please", "help", "find", "show", "recommend", "under", "below", "budget", "price", "rwf", "frw", "around", "about", "maximum", "max", "less", "than", "up", "to", "do", "you", "have", "got", "is", "there", "available", "in", "stock", "can", "i", "get", "buy", "mufite", "murafite", "nshaka"]);
   const terms = [...new Set(words.filter((word) => !stop.has(word)))];
   return products
     .map((product) => {
@@ -279,7 +279,7 @@ function createSafeTextStreamer(onText?: (chunk: string) => void) {
       pending += chunk;
       const candidate = pending.trimStart();
       if (!candidate) return;
-      if (candidate.startsWith("{") || candidate.startsWith("[")) { blocked = true; return; }
+      if (candidate.startsWith("{") || candidate.startsWith("[") || candidate.startsWith("```")) { blocked = true; return; }
       decided = true;
       onText(pending);
       pending = "";
