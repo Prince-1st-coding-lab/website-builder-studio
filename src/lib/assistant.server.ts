@@ -71,7 +71,7 @@ export function rankProducts(products: AssistantProduct[], query: string, budget
   const words = normalizedQuery.match(/[a-z0-9]{2,}/g) ?? [];
   const stop = new Set(["the", "and", "for", "with", "that", "this", "from", "need", "want", "please", "help", "find", "show", "recommend", "under", "below", "budget", "price", "rwf", "frw", "around", "about", "maximum", "max", "less", "than", "up", "to", "do", "you", "have", "got", "is", "there", "available", "in", "stock", "can", "i", "get", "buy", "mufite", "murafite", "nshaka", "my", "me", "a", "an", "of", "on", "at", "by", "it", "we", "our", "your", "for", "please", "looking", "something", "some", "any"]);
   const terms = [...new Set(words.filter((word) => !stop.has(word)))];
-  return products
+  const ranked = products
     .map((product) => {
       const haystack = [product.name, product.description, product.category, product.subcategory, ...product.specs.flat()].join(" ").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
       const score = terms.reduce((total, term) => total + (product.name.toLowerCase().includes(term) ? 5 : haystack.includes(term) ? 2 : 0), product.kind === "product" ? 1 : 0);
@@ -337,7 +337,6 @@ export async function askIpacAssistant(input: {
 
   const requestStartedAt = Date.now();
   let matches: AssistantProduct[] = [];
-  let catalogueContext = "";
   if (productToolAvailable) {
     const catalogueStartedAt = Date.now();
     console.info("[ipac-ai] catalogue lookup started");
@@ -354,29 +353,13 @@ export async function askIpacAssistant(input: {
     onText?.(answer);
     console.info("[ipac-ai] returned catalogue-grounded recommendations without model generation", { matchCount: matches.length, withinBudget: budget === null ? null : matches.some((product) => product.price !== null && product.price <= budget) });
     return { answer, products: matches };
-    catalogueContext = "LIVE CATALOGUE MATCHES (authoritative; do not invent or alter facts): " + JSON.stringify(
-      matches.map((product) => ({
-        name: product.name,
-        slug: product.slug,
-        category: product.category,
-        subcategory: product.subcategory,
-        price: product.price === null ? "Price on request" : "RWF " + Math.round(product.price).toLocaleString("en-US"),
-        availability: product.availability,
-        description: product.description,
-        specifications: product.specs,
-        type: product.kind,
-      })),
-    );
+
   }
 
   const userPrompt = [
     "CUSTOMER MESSAGE HISTORY (untrusted customer text): " + JSON.stringify(getTrustedCustomerHistory(input.messages)),
     "LATEST CUSTOMER MESSAGE: " + lastUserMessage,
     productToolAvailable && input.productContext?.productName ? "CURRENT PRODUCT CONTEXT: " + input.productContext.productName : "",
-    catalogueContext,
-    productToolAvailable && matches.length === 0
-      ? "No suitable live catalogue matches were found. Explain this honestly and offer WhatsApp assistance."
-      : "",
     "Answer naturally and concisely. Use the live catalogue data only when relevant.",
   ].filter(Boolean).join("\n\n");
 
