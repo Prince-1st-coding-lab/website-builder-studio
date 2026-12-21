@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getTrustedCustomerHistory, isInternalToolCallText, parseProductSearchArgs, shouldLookUpProducts, type AssistantHistoryMessage } from "@/lib/assistant.server";
+import { buildCatalogueReply, getTrustedCustomerHistory, isInternalToolCallText, parseProductSearchArgs, rankProducts, shouldLookUpProducts, type AssistantHistoryMessage, type AssistantProduct } from "@/lib/assistant.server";
 
 const user = (text: string): AssistantHistoryMessage => ({ role: "user", text });
 const model = (text: string): AssistantHistoryMessage => ({ role: "model", text });
@@ -21,6 +21,36 @@ describe("IPAC assistant catalogue intent", () => {
   it("searches the catalogue when a customer asks for named software availability", () => {
     expect(shouldLookUpProducts([user("do you have kaspersky")])).toBe(true);
     expect(shouldLookUpProducts([user("Do you have ESET?")])).toBe(true);
+  });
+
+  it("ranks only real catalogue matches and returns a short recommendation shortlist", () => {
+    const products: AssistantProduct[] = [
+      { slug: "hp-250", name: "HP 250 G9", description: "Laptop for office work", price: 520000, availability: "In stock", category: "Computers", subcategory: "Laptops", kind: "product", image: null, specs: [["RAM", "8GB"]] },
+      { slug: "dell-3420", name: "Dell Latitude 3420", description: "Business laptop", price: 450000, availability: "In stock", category: "Computers", subcategory: "Laptops", kind: "product", image: null, specs: [["RAM", "8GB"]] },
+      { slug: "hp-printer", name: "HP LaserJet", description: "Office printer", price: 180000, availability: "In stock", category: "Printers", subcategory: "Printers", kind: "product", image: null, specs: [] },
+    ];
+    const result = rankProducts(products, "laptop for office work", 500000);
+    expect(result.map((product) => product.slug)).toEqual(["dell-3420"]);
+    expect(result.every((product) => products.some((source) => source.slug === product.slug))).toBe(true);
+  });
+
+  it("does not fabricate catalogue items when there are no matches", () => {
+    expect(buildCatalogueReply([], null)).toContain("couldn’t find a matching item");
+  });
+
+  it("does not describe over-budget products as within-budget recommendations", () => {
+    const item: AssistantProduct = { slug: "hp-250", name: "HP 250 G9", description: "Laptop", price: 520000, availability: "In stock", category: "Computers", subcategory: "Laptops", kind: "product", image: null, specs: [] };
+    expect(buildCatalogueReply([item], 200000)).toContain("within your stated budget");
+  });
+
+  it("keeps catalogue recommendations within the active catalogue shortlist", () => {
+    const products: AssistantProduct[] = [
+      { slug: "hp-250", name: "HP 250 G9", description: "Laptop", price: 520000, availability: "In stock", category: "Computers", subcategory: "Laptops", kind: "product", image: null, specs: [] },
+      { slug: "dell-3420", name: "Dell Latitude 3420", description: "Laptop", price: 450000, availability: "In stock", category: "Computers", subcategory: "Laptops", kind: "product", image: null, specs: [] },
+      { slug: "lenovo", name: "Lenovo ThinkPad", description: "Laptop", price: 490000, availability: "In stock", category: "Computers", subcategory: "Laptops", kind: "product", image: null, specs: [] },
+      { slug: "acer", name: "Acer Aspire", description: "Laptop", price: 480000, availability: "In stock", category: "Computers", subcategory: "Laptops", kind: "product", image: null, specs: [] },
+    ];
+    expect(rankProducts(products, "laptop", null)).toHaveLength(3);
   });
 
   it("does not trust client-supplied assistant-role history", () => {
