@@ -71,10 +71,14 @@ export function rankProducts(products: AssistantProduct[], query: string, budget
   const words = normalizedQuery.match(/[a-z0-9]{2,}/g) ?? [];
   const stop = new Set(["the", "and", "for", "with", "that", "this", "from", "need", "want", "please", "help", "find", "show", "recommend", "under", "below", "budget", "price", "rwf", "frw", "around", "about", "maximum", "max", "less", "than", "up", "to", "do", "you", "have", "got", "is", "there", "available", "in", "stock", "can", "i", "get", "buy", "mufite", "murafite", "nshaka", "my", "me", "a", "an", "of", "on", "at", "by", "it", "we", "our", "your", "for", "please", "looking", "something", "some", "any"]);
   const terms = [...new Set(words.filter((word) => !stop.has(word)))];
+  const categoryKeywords = new Set(["laptop", "notebook", "computer", "desktop", "pc", "phone", "smartphone", "tablet", "printer", "monitor", "screen", "keyboard", "mouse", "router", "ssd", "drive", "ram", "processor", "charger", "headphone", "earphone", "speaker", "camera", "projector", "software", "accessory"]);
+  const requestedCategories = terms.filter((term) => categoryKeywords.has(term));
   const ranked = products
     .map((product) => {
       const haystack = [product.name, product.description, product.category, product.subcategory, ...product.specs.flat()].join(" ").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-      const score = terms.reduce((total, term) => total + (product.name.toLowerCase().includes(term) ? 5 : haystack.includes(term) ? 2 : 0), product.kind === "product" ? 1 : 0);
+      const categoryText = `${product.name} ${product.category} ${product.subcategory}`.toLowerCase();
+      const categoryMatched = requestedCategories.length === 0 || requestedCategories.some((term) => categoryText.includes(term));
+      const score = categoryMatched ? terms.reduce((total, term) => total + (product.name.toLowerCase().includes(term) ? 5 : haystack.includes(term) ? 2 : 0), product.kind === "product" ? 1 : 0) : 0;
       const overBudget = budget !== null && product.price !== null && product.price > budget;
       return { product, score: score + (product.price !== null && budget !== null && product.price <= budget ? 2 : 0), overBudget };
     })
