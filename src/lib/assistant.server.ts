@@ -82,7 +82,7 @@ export function rankProducts(products: AssistantProduct[], query: string, budget
       const categoryMatched = requestedCategories.length === 0 || requestedCategories.some((term) => categoryText.includes(term));
       const score = categoryMatched ? terms.reduce((total, term) => total + (product.name.toLowerCase().includes(term) ? 5 : haystack.includes(term) ? 2 : 0), product.kind === "product" ? 1 : 0) : 0;
       const overBudget = budget !== null && product.price !== null && product.price > budget;
-      return { product, score: score + (product.price !== null && budget !== null && product.price <= budget ? 2 : 0), overBudget };
+      return { product, score: categoryMatched ? score + (product.price !== null && budget !== null && product.price <= budget ? 2 : 0) : 0, overBudget };
     })
     .filter((item) => terms.length > 0 && item.score >= 2)
     .sort((a, b) => Number(a.overBudget) - Number(b.overBudget) || b.score - a.score || (a.product.price ?? Number.MAX_SAFE_INTEGER) - (b.product.price ?? Number.MAX_SAFE_INTEGER));
