@@ -312,7 +312,8 @@ export async function askIpacAssistant(input: {
   const deepseekApiKey = process.env["DEEPSEEK_API_KEY"];
   const lastUserMessage = [...input.messages].reverse().find((message) => message.role === "user")?.text ?? "";
   const namedSoftwareQuery = /\b(kaspersky|eset|bitdefender|norton|avast|mcafee|windows|microsoft 365|office 365|adobe|autocad|quickbooks)\b/i.test(lastUserMessage);
-  const productQuery = namedSoftwareQuery ? lastUserMessage : input.messages.filter((message) => message.role === "user").slice(-6).map((message) => message.text).join(" ");
+  const directProductQuery = /\b(looking for|want to buy|need to buy|do you sell|do you have|what do you sell|what products|recommend me|suggest me|i need (?:a|an|some)|i want (?:a|an|some))\b/i.test(lastUserMessage);
+  const productQuery = namedSoftwareQuery || directProductQuery ? lastUserMessage : input.messages.filter((message) => message.role === "user").slice(-6).map((message) => message.text).join(" ");
   const productToolAvailable = shouldLookUpProducts(input.messages, input.productContext);
 
   const systemInstruction = [
