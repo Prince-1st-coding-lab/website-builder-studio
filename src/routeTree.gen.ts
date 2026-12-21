@@ -22,6 +22,7 @@ import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authentic
 import { Route as AuthenticatedAdminInquiriesRouteImport } from './routes/_authenticated/admin.inquiries'
 import { Route as AuthenticatedAdminOrdersRouteImport } from './routes/_authenticated/admin.orders'
 import { Route as AuthenticatedAdminProductsRouteImport } from './routes/_authenticated/admin.products'
+import { Route as ApiAssistantStreamRouteImport } from './routes/api/assistant.stream'
 import { Route as CategoriesCategoryIndexRouteImport } from './routes/categories.$category.index'
 import { Route as CategoriesCategorySubRouteImport } from './routes/categories.$category.$sub'
 import { Route as ApiPublicPhotosSplatRouteImport } from './routes/api/public/photos.$'
@@ -93,6 +94,11 @@ const AuthenticatedAdminProductsRoute =
     path: '/products',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const ApiAssistantStreamRoute = ApiAssistantStreamRouteImport.update({
+  id: '/api/assistant/stream',
+  path: '/api/assistant/stream',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CategoriesCategoryIndexRoute = CategoriesCategoryIndexRouteImport.update({
   id: '/categories/$category/',
   path: '/categories/$category/',
@@ -121,6 +127,7 @@ export interface FileRoutesByFullPath {
   '/admin/inquiries': typeof AuthenticatedAdminInquiriesRoute
   '/admin/orders': typeof AuthenticatedAdminOrdersRoute
   '/admin/products': typeof AuthenticatedAdminProductsRoute
+  '/api/assistant/stream': typeof ApiAssistantStreamRoute
   '/categories/$category/$sub': typeof CategoriesCategorySubRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/categories/$category/': typeof CategoriesCategoryIndexRoute
@@ -137,6 +144,7 @@ export interface FileRoutesByTo {
   '/admin/inquiries': typeof AuthenticatedAdminInquiriesRoute
   '/admin/orders': typeof AuthenticatedAdminOrdersRoute
   '/admin/products': typeof AuthenticatedAdminProductsRoute
+  '/api/assistant/stream': typeof ApiAssistantStreamRoute
   '/categories/$category/$sub': typeof CategoriesCategorySubRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/categories/$category': typeof CategoriesCategoryIndexRoute
@@ -156,6 +164,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/inquiries': typeof AuthenticatedAdminInquiriesRoute
   '/_authenticated/admin/orders': typeof AuthenticatedAdminOrdersRoute
   '/_authenticated/admin/products': typeof AuthenticatedAdminProductsRoute
+  '/api/assistant/stream': typeof ApiAssistantStreamRoute
   '/categories/$category/$sub': typeof CategoriesCategorySubRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/categories/$category/': typeof CategoriesCategoryIndexRoute
@@ -175,6 +184,7 @@ export interface FileRouteTypes {
     | '/admin/inquiries'
     | '/admin/orders'
     | '/admin/products'
+    | '/api/assistant/stream'
     | '/categories/$category/$sub'
     | '/admin/'
     | '/categories/$category/'
@@ -191,6 +201,7 @@ export interface FileRouteTypes {
     | '/admin/inquiries'
     | '/admin/orders'
     | '/admin/products'
+    | '/api/assistant/stream'
     | '/categories/$category/$sub'
     | '/admin'
     | '/categories/$category'
@@ -209,6 +220,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/inquiries'
     | '/_authenticated/admin/orders'
     | '/_authenticated/admin/products'
+    | '/api/assistant/stream'
     | '/categories/$category/$sub'
     | '/_authenticated/admin/'
     | '/categories/$category/'
@@ -224,6 +236,7 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   ProductsSlugRoute: typeof ProductsSlugRoute
   ProductsIndexRoute: typeof ProductsIndexRoute
+  ApiAssistantStreamRoute: typeof ApiAssistantStreamRoute
   CategoriesCategorySubRoute: typeof CategoriesCategorySubRoute
   CategoriesCategoryIndexRoute: typeof CategoriesCategoryIndexRoute
   ApiPublicPhotosSplatRoute: typeof ApiPublicPhotosSplatRoute
@@ -322,6 +335,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminProductsRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/api/assistant/stream': {
+      id: '/api/assistant/stream'
+      path: '/api/assistant/stream'
+      fullPath: '/api/assistant/stream'
+      preLoaderRoute: typeof ApiAssistantStreamRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/categories/$category/': {
       id: '/categories/$category/'
       path: '/categories/$category'
@@ -383,6 +403,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   ProductsSlugRoute: ProductsSlugRoute,
   ProductsIndexRoute: ProductsIndexRoute,
+  ApiAssistantStreamRoute: ApiAssistantStreamRoute,
   CategoriesCategorySubRoute: CategoriesCategorySubRoute,
   CategoriesCategoryIndexRoute: CategoriesCategoryIndexRoute,
   ApiPublicPhotosSplatRoute: ApiPublicPhotosSplatRoute,
