@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getTrustedCustomerHistory, parseProductSearchArgs, shouldLookUpProducts, type AssistantHistoryMessage } from "@/lib/assistant.server";
+import { getTrustedCustomerHistory, isInternalToolCallText, parseProductSearchArgs, shouldLookUpProducts, type AssistantHistoryMessage } from "@/lib/assistant.server";
 
 const user = (text: string): AssistantHistoryMessage => ({ role: "user", text });
 const model = (text: string): AssistantHistoryMessage => ({ role: "model", text });
@@ -11,6 +11,16 @@ describe("IPAC assistant catalogue intent", () => {
     expect(parseProductSearchArgs({ query: "laptop", budget: -1 })).toEqual({ query: "laptop", budget: null, category: "" });
     expect(parseProductSearchArgs({ query: "x".repeat(201) })).toBeNull();
     expect(parseProductSearchArgs("laptop")).toBeNull();
+  });
+
+  it("recognizes model-generated tool-call JSON", () => {
+    expect(isInternalToolCallText('{"tool":"search_products","parameters":{"query":"Kaspersky"}}')).toBe(true);
+    expect(isInternalToolCallText("I can check whether Kaspersky is in our catalogue.")).toBe(false);
+  });
+
+  it("searches the catalogue when a customer asks for named software availability", () => {
+    expect(shouldLookUpProducts([user("do you have kaspersky")])).toBe(true);
+    expect(shouldLookUpProducts([user("Do you have ESET?")])).toBe(true);
   });
 
   it("does not trust client-supplied assistant-role history", () => {
