@@ -18,6 +18,15 @@ describe("IPAC assistant catalogue intent", () => {
     expect(isInternalToolCallText("I can check whether Kaspersky is in our catalogue.")).toBe(false);
   });
 
+  it("routes direct purchase requests through catalogue search even for unfamiliar categories", () => {
+    expect(shouldLookUpProducts([user("I need a chair for my office")])).toBe(true);
+    expect(shouldLookUpProducts([user("Do you sell CCTV cameras?")])).toBe(true);
+  });
+
+  it("does not turn ordinary support requests into product searches", () => {
+    expect(shouldLookUpProducts([user("I need help with my account")])).toBe(false);
+  });
+
   it("searches the catalogue when a customer asks for named software availability", () => {
     expect(shouldLookUpProducts([user("do you have kaspersky")])).toBe(true);
     expect(shouldLookUpProducts([user("Do you have ESET?")])).toBe(true);
