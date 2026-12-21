@@ -21,6 +21,7 @@ describe("IPAC assistant catalogue intent", () => {
   it("routes direct purchase requests through catalogue search even for unfamiliar categories", () => {
     expect(shouldLookUpProducts([user("I need a chair for my office")])).toBe(true);
     expect(shouldLookUpProducts([user("Do you sell CCTV cameras?")])).toBe(true);
+    expect(shouldLookUpProducts([user("Recommend a chair for my office")])).toBe(true);
   });
 
   it("does not turn ordinary support requests into product searches", () => {
